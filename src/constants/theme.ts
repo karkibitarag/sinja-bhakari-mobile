@@ -7,20 +7,35 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+// Colours from the Figma design file (Koseli Tokens).
+// Keys used by the template components (text, background, backgroundElement,
+// backgroundSelected, textSecondary) are kept so nothing breaks.
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#1A1F1C',
+    textSecondary: '#5B6661',
+    background: '#F4F7F5',
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#DCE3DE',
+    border: '#DCE3DE',
+    primary: '#1E8A4C',
+    accent: '#E8A317',
+    danger: '#C62828',
+    success: '#2E7D4F',
+    onPrimary: '#FFFFFF',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#EEF3F0',
+    textSecondary: '#A3B0A8',
+    background: '#101512',
+    backgroundElement: '#18201B',
+    backgroundSelected: '#2A3731',
+    border: '#2A3731',
+    primary: '#34A565',
+    accent: '#E8A317',
+    danger: '#FF8A80',
+    success: '#3DA66A',
+    onPrimary: '#101512',
   },
 } as const;
 
