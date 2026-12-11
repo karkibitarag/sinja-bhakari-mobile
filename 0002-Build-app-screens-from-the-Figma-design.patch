@@ -1,0 +1,4476 @@
+From fe27de4c17742334710c43182eb7f2fb7935ef60 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 22:23:03 +0545
+Subject: [PATCH 2/2] Build app screens from the Figma design
+
+- Koseli Mart brand, Figma colour tokens and Inter font (loaded in root layout)
+- Shared UI kit (src/components/ui/kit.tsx) and product card
+- Auth: sign in, staff sign in, create account, verify code, code not received,
+  forgot password, check email, set new password
+- Customer: home, categories/search, cart, orders, account, product detail,
+  checkout, payment (wallet redirect, verifying, success, failed), link wallet,
+  order placed, order tracking
+- Staff: orders queue, pack order, stock and stock adjust, deliveries and delivery detail
+- Removes interface-stage screens and unused template components
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014fjVQWyRi9suUrvkoivkyr
+---
+ package-lock.json                        |  37 +-
+ package.json                             |   1 +
+ src/app/(auth)/_layout.tsx               |   2 +
+ src/app/(auth)/check-email.tsx           |  24 +
+ src/app/(auth)/code-not-received.tsx     |  56 +++
+ src/app/(auth)/create-account.tsx        |  72 +++
+ src/app/(auth)/forgot-password.tsx       |  36 ++
+ src/app/(auth)/set-new-password.tsx      |  51 +++
+ src/app/(auth)/sign-in.tsx               | 148 +++----
+ src/app/(auth)/staff-sign-in.tsx         |  65 +++
+ src/app/(auth)/verify.tsx                | 135 +++---
+ src/app/(customer)/(tabs)/_layout.tsx    |  29 ++
+ src/app/(customer)/(tabs)/account.tsx    |  87 ++++
+ src/app/(customer)/(tabs)/cart.tsx       |  95 ++++
+ src/app/(customer)/(tabs)/categories.tsx |  97 ++++
+ src/app/(customer)/(tabs)/index.tsx      |  98 ++++
+ src/app/(customer)/(tabs)/orders.tsx     |  49 ++
+ src/app/(customer)/_layout.tsx           |  22 +-
+ src/app/(customer)/account.tsx           |  46 --
+ src/app/(customer)/cart.tsx              | 102 -----
+ src/app/(customer)/checkout.tsx          |  86 ++++
+ src/app/(customer)/index.tsx             | 126 ------
+ src/app/(customer)/link-wallet.tsx       |  31 ++
+ src/app/(customer)/order-placed.tsx      |  39 ++
+ src/app/(customer)/order/[no].tsx        |  59 +++
+ src/app/(customer)/orders.tsx            |  57 ---
+ src/app/(customer)/payment-failed.tsx    |  38 ++
+ src/app/(customer)/payment-redirect.tsx  |  43 ++
+ src/app/(customer)/payment-success.tsx   |  65 +++
+ src/app/(customer)/payment-verifying.tsx |  35 ++
+ src/app/(customer)/payment.tsx           |  74 ++++
+ src/app/(customer)/product/[id].tsx      |  90 ++++
+ src/app/(staff)/(tabs)/_layout.tsx       |  24 +
+ src/app/(staff)/(tabs)/deliveries.tsx    |  62 +++
+ src/app/(staff)/(tabs)/staff-orders.tsx  |  83 ++++
+ src/app/(staff)/(tabs)/stock.tsx         |  49 ++
+ src/app/(staff)/_layout.tsx              |  35 +-
+ src/app/(staff)/deliveries.tsx           |  51 ---
+ src/app/(staff)/delivery/[no].tsx        | 104 +++++
+ src/app/(staff)/orders.tsx               |  67 ---
+ src/app/(staff)/pack/[no].tsx            |  87 ++++
+ src/app/(staff)/stock.tsx                |  51 ---
+ src/app/(staff)/stock/[id].tsx           |  56 +++
+ src/app/_layout.tsx                      |  11 +
+ src/components/external-link.tsx         |  25 --
+ src/components/product-card.tsx          |  65 +++
+ src/components/themed-text.tsx           |  57 ---
+ src/components/themed-view.tsx           |  16 -
+ src/components/ui/collapsible.tsx        |  65 ---
+ src/components/ui/kit.tsx                | 540 +++++++++++++++++++++++
+ src/components/web-badge.tsx             |  43 --
+ src/constants/store.ts                   |   3 +-
+ src/constants/theme.ts                   |  41 +-
+ src/data/mock.ts                         | 175 ++++++--
+ src/lib/cart.tsx                         |  28 +-
+ src/lib/format.ts                        |  12 +
+ 56 files changed, 2726 insertions(+), 1019 deletions(-)
+ create mode 100644 src/app/(auth)/check-email.tsx
+ create mode 100644 src/app/(auth)/code-not-received.tsx
+ create mode 100644 src/app/(auth)/create-account.tsx
+ create mode 100644 src/app/(auth)/forgot-password.tsx
+ create mode 100644 src/app/(auth)/set-new-password.tsx
+ create mode 100644 src/app/(auth)/staff-sign-in.tsx
+ create mode 100644 src/app/(customer)/(tabs)/_layout.tsx
+ create mode 100644 src/app/(customer)/(tabs)/account.tsx
+ create mode 100644 src/app/(customer)/(tabs)/cart.tsx
+ create mode 100644 src/app/(customer)/(tabs)/categories.tsx
+ create mode 100644 src/app/(customer)/(tabs)/index.tsx
+ create mode 100644 src/app/(customer)/(tabs)/orders.tsx
+ delete mode 100644 src/app/(customer)/account.tsx
+ delete mode 100644 src/app/(customer)/cart.tsx
+ create mode 100644 src/app/(customer)/checkout.tsx
+ delete mode 100644 src/app/(customer)/index.tsx
+ create mode 100644 src/app/(customer)/link-wallet.tsx
+ create mode 100644 src/app/(customer)/order-placed.tsx
+ create mode 100644 src/app/(customer)/order/[no].tsx
+ delete mode 100644 src/app/(customer)/orders.tsx
+ create mode 100644 src/app/(customer)/payment-failed.tsx
+ create mode 100644 src/app/(customer)/payment-redirect.tsx
+ create mode 100644 src/app/(customer)/payment-success.tsx
+ create mode 100644 src/app/(customer)/payment-verifying.tsx
+ create mode 100644 src/app/(customer)/payment.tsx
+ create mode 100644 src/app/(customer)/product/[id].tsx
+ create mode 100644 src/app/(staff)/(tabs)/_layout.tsx
+ create mode 100644 src/app/(staff)/(tabs)/deliveries.tsx
+ create mode 100644 src/app/(staff)/(tabs)/staff-orders.tsx
+ create mode 100644 src/app/(staff)/(tabs)/stock.tsx
+ delete mode 100644 src/app/(staff)/deliveries.tsx
+ create mode 100644 src/app/(staff)/delivery/[no].tsx
+ delete mode 100644 src/app/(staff)/orders.tsx
+ create mode 100644 src/app/(staff)/pack/[no].tsx
+ delete mode 100644 src/app/(staff)/stock.tsx
+ create mode 100644 src/app/(staff)/stock/[id].tsx
+ delete mode 100644 src/components/external-link.tsx
+ create mode 100644 src/components/product-card.tsx
+ delete mode 100644 src/components/themed-text.tsx
+ delete mode 100644 src/components/themed-view.tsx
+ delete mode 100644 src/components/ui/collapsible.tsx
+ create mode 100644 src/components/ui/kit.tsx
+ delete mode 100644 src/components/web-badge.tsx
+ create mode 100644 src/lib/format.ts
+
+diff --git a/package-lock.json b/package-lock.json
+index 38dcefd..c37c5fd 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -8,6 +8,7 @@
+       "name": "sinja-bhakari-mobile",
+       "version": "1.0.0",
+       "dependencies": {
++        "@expo-google-fonts/inter": "^0.4.3",
+         "@expo/ui": "~58.1.1",
+         "expo": "~58.1.2",
+         "expo-constants": "~58.0.16",
+@@ -1132,6 +1133,12 @@
+         "node": ">=6.9.0"
+       }
+     },
++    "node_modules/@expo-google-fonts/inter": {
++      "version": "0.4.3",
++      "resolved": "https://registry.npmjs.org/@expo-google-fonts/inter/-/inter-0.4.3.tgz",
++      "integrity": "sha512-wXmsU0xo/mE4B6MblYXLa0QAXbSnkHXqqaX31sXVbI2ZH9A+dMX7zukR+a0UeU3s46GdUt9ehZtsqKsJoDoptw==",
++      "license": "MIT AND OFL-1.1"
++    },
+     "node_modules/@expo-google-fonts/material-symbols": {
+       "version": "0.4.56",
+       "resolved": "https://registry.npmjs.org/@expo-google-fonts/material-symbols/-/material-symbols-0.4.56.tgz",
+@@ -1510,9 +1517,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -1526,9 +1530,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -1862,9 +1863,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -1881,9 +1879,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -1900,9 +1895,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -1919,9 +1911,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5556,9 +5545,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+@@ -5579,9 +5565,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+@@ -5602,9 +5585,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+@@ -5625,9 +5605,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+diff --git a/package.json b/package.json
+index cb35745..43b01cf 100644
+--- a/package.json
++++ b/package.json
+@@ -3,6 +3,7 @@
+   "version": "1.0.0",
+   "main": "expo-router/entry",
+   "dependencies": {
++    "@expo-google-fonts/inter": "^0.4.3",
+     "@expo/ui": "~58.1.1",
+     "expo": "~58.1.2",
+     "expo-constants": "~58.0.16",
+diff --git a/src/app/(auth)/_layout.tsx b/src/app/(auth)/_layout.tsx
+index 5c5737d..e5c10fd 100644
+--- a/src/app/(auth)/_layout.tsx
++++ b/src/app/(auth)/_layout.tsx
+@@ -1,5 +1,7 @@
+ import { Stack } from 'expo-router';
+ 
++export const unstable_settings = { initialRouteName: 'sign-in' };
++
+ export default function AuthLayout() {
+   return <Stack screenOptions={{ headerShown: false }} />;
+ }
+diff --git a/src/app/(auth)/check-email.tsx b/src/app/(auth)/check-email.tsx
+new file mode 100644
+index 0000000..564075d
+--- /dev/null
++++ b/src/app/(auth)/check-email.tsx
+@@ -0,0 +1,24 @@
++import { useRouter } from 'expo-router';
++
++import { AppBar, Button, Screen, Txt } from '@/components/ui/kit';
++
++export default function CheckEmailScreen() {
++  const router = useRouter();
++
++  return (
++    <Screen>
++      <AppBar title="Check your email" />
++
++      <Txt variant="h1">Check your email</Txt>
++      <Txt variant="small" tone="muted">
++        We sent a reset link to name@store.example. The link works once and expires in 1 hour.
++      </Txt>
++
++      <Button label="Back to sign in" onPress={() => router.replace('/staff-sign-in')} />
++      <Button label="Did not get it? Resend link" variant="ghost" />
++      <Txt variant="caption" tone="muted" style={{ textAlign: 'center' }}>
++        Check your spam folder too.
++      </Txt>
++    </Screen>
++  );
++}
+diff --git a/src/app/(auth)/code-not-received.tsx b/src/app/(auth)/code-not-received.tsx
+new file mode 100644
+index 0000000..b02b89f
+--- /dev/null
++++ b/src/app/(auth)/code-not-received.tsx
+@@ -0,0 +1,56 @@
++import { StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { AppBar, Button, Card, Screen, Txt } from '@/components/ui/kit';
++
++const steps = [
++  { title: 'Wait a moment', body: 'SMS can take up to two minutes to arrive.' },
++  { title: 'Check the number', body: 'Make sure the mobile number you entered is correct.' },
++  { title: 'Check signal', body: 'Move to a place with mobile signal and try again.' },
++];
++
++export default function CodeNotReceivedScreen() {
++  const router = useRouter();
++
++  return (
++    <Screen scroll>
++      <AppBar title="Code not received" />
++
++      <Txt variant="h1">Check these first</Txt>
++
++      {steps.map((step, index) => (
++        <Card key={step.title} style={styles.step}>
++          <Txt variant="label">
++            {index + 1}. {step.title}
++          </Txt>
++          <Txt variant="small" tone="muted">
++            {step.body}
++          </Txt>
++        </Card>
++      ))}
++
++      <Button label="Try sending again" onPress={() => router.back()} />
++      <Button label="Change number" variant="ghost" onPress={() => router.back()} />
++
++      <Txt variant="small" tone="muted">
++        Lost this number? Call the store with your name and your last order number. The store will
++        help you update your account.
++      </Txt>
++
++      <Card>
++        <Txt variant="label">Number from the store</Txt>
++        <Txt variant="body" tone="primary">
++          +977 01-XXXXXXX
++        </Txt>
++        <Txt variant="caption" tone="muted">
++          Replace with the store phone number supplied by the client.
++        </Txt>
++      </Card>
++      <View />
++    </Screen>
++  );
++}
++
++const styles = StyleSheet.create({
++  step: { gap: 4 },
++});
+diff --git a/src/app/(auth)/create-account.tsx b/src/app/(auth)/create-account.tsx
+new file mode 100644
+index 0000000..26cdf74
+--- /dev/null
++++ b/src/app/(auth)/create-account.tsx
+@@ -0,0 +1,72 @@
++import { useState } from 'react';
++import { Pressable, StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { AppBar, Button, Field, Screen, Txt } from '@/components/ui/kit';
++
++// Details are collected once here, so the customer never types them again at checkout.
++export default function CreateAccountScreen() {
++  const router = useRouter();
++  const [name, setName] = useState('');
++  const [phone, setPhone] = useState('');
++  const [area, setArea] = useState('');
++  const [address, setAddress] = useState('');
++  const [note, setNote] = useState('');
++
++  const ready = name.trim().length > 1 && phone.length >= 10 && address.trim().length > 3;
++
++  return (
++    <Screen scroll>
++      <AppBar title="Create account" />
++
++      <Txt variant="small" tone="muted">
++        Enter your details once. We will use them for every order.
++      </Txt>
++
++      <Field label="Full name" placeholder="Your name" value={name} onChangeText={setName} />
++      <Field
++        label="Mobile number"
++        prefix="+977"
++        placeholder="98XXXXXXXX"
++        keyboardType="phone-pad"
++        maxLength={10}
++        value={phone}
++        onChangeText={setPhone}
++      />
++      <Field label="Delivery area" placeholder="Area or ward" value={area} onChangeText={setArea} />
++      <Field
++        label="Delivery address"
++        placeholder="House, street, landmark"
++        multiline
++        value={address}
++        onChangeText={setAddress}
++      />
++      <Field
++        label="Note for rider (optional)"
++        placeholder="Gate colour, floor, etc."
++        value={note}
++        onChangeText={setNote}
++      />
++
++      <Button
++        label="Create account and send code"
++        disabled={!ready}
++        onPress={() => router.push({ pathname: '/verify', params: { phone } })}
++      />
++
++      <Pressable onPress={() => router.back()} style={styles.center}>
++        <Txt variant="small" tone="muted">
++          Already have an account?{' '}
++        </Txt>
++        <Txt variant="label" tone="primary">
++          Sign in
++        </Txt>
++      </Pressable>
++      <View />
++    </Screen>
++  );
++}
++
++const styles = StyleSheet.create({
++  center: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
++});
+diff --git a/src/app/(auth)/forgot-password.tsx b/src/app/(auth)/forgot-password.tsx
+new file mode 100644
+index 0000000..b70da13
+--- /dev/null
++++ b/src/app/(auth)/forgot-password.tsx
+@@ -0,0 +1,36 @@
++import { useState } from 'react';
++import { useRouter } from 'expo-router';
++
++import { AppBar, Button, Field, Screen, Txt } from '@/components/ui/kit';
++
++export default function ForgotPasswordScreen() {
++  const router = useRouter();
++  const [email, setEmail] = useState('');
++
++  return (
++    <Screen scroll>
++      <AppBar title="Reset password" />
++
++      <Txt variant="h1">Reset password</Txt>
++      <Txt variant="small" tone="muted">
++        Enter the email you use to sign in. We will send you a reset link.
++      </Txt>
++
++      <Field
++        label="Email"
++        placeholder="name@store.example"
++        keyboardType="email-address"
++        autoCapitalize="none"
++        value={email}
++        onChangeText={setEmail}
++      />
++
++      <Button
++        label="Send reset link"
++        disabled={!email.includes('@')}
++        onPress={() => router.push('/check-email')}
++      />
++      <Button label="Back to sign in" variant="ghost" onPress={() => router.back()} />
++    </Screen>
++  );
++}
+diff --git a/src/app/(auth)/set-new-password.tsx b/src/app/(auth)/set-new-password.tsx
+new file mode 100644
+index 0000000..fe9576d
+--- /dev/null
++++ b/src/app/(auth)/set-new-password.tsx
+@@ -0,0 +1,51 @@
++import { useState } from 'react';
++import { useRouter } from 'expo-router';
++
++import { AppBar, Button, Field, Screen, Txt } from '@/components/ui/kit';
++
++export default function SetNewPasswordScreen() {
++  const router = useRouter();
++  const [password, setPassword] = useState('');
++  const [confirm, setConfirm] = useState('');
++
++  const tooShort = password.length > 0 && password.length < 8;
++  const mismatch = confirm.length > 0 && confirm !== password;
++  const ready = password.length >= 8 && confirm === password;
++
++  return (
++    <Screen scroll>
++      <AppBar title="Set new password" />
++
++      <Txt variant="h1">Set new password</Txt>
++      <Txt variant="small" tone="muted">
++        Choose a new password for your staff account.
++      </Txt>
++
++      <Field
++        label="New password"
++        secureTextEntry
++        placeholder="At least 8 characters"
++        value={password}
++        onChangeText={setPassword}
++        hint={tooShort ? 'Use at least 8 characters.' : 'At least 8 characters'}
++      />
++      <Field
++        label="Confirm password"
++        secureTextEntry
++        value={confirm}
++        onChangeText={setConfirm}
++        hint={mismatch ? 'The passwords do not match.' : undefined}
++      />
++
++      <Txt variant="small" tone="muted">
++        After you save, you will be signed out of other devices.
++      </Txt>
++
++      <Button
++        label="Save password"
++        disabled={!ready}
++        onPress={() => router.replace('/staff-sign-in')}
++      />
++    </Screen>
++  );
++}
+diff --git a/src/app/(auth)/sign-in.tsx b/src/app/(auth)/sign-in.tsx
+index 403bb20..ba836b4 100644
+--- a/src/app/(auth)/sign-in.tsx
++++ b/src/app/(auth)/sign-in.tsx
+@@ -1,109 +1,71 @@
+-import { router } from 'expo-router';
+ import { useState } from 'react';
+-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+-import { SafeAreaView } from 'react-native-safe-area-context';
++import { Pressable, StyleSheet, Text, View } from 'react-native';
++import { useRouter } from 'expo-router';
+ 
++import { Button, Field, Screen, Segmented, Txt, useTokens } from '@/components/ui/kit';
+ import { STORE_NAME } from '@/constants/store';
+-import { useTheme } from '@/hooks/use-theme';
+-import { useSession } from '@/lib/session';
+ 
+ export default function SignInScreen() {
+-  const theme = useTheme();
+-  const { signInAs } = useSession();
++  const router = useRouter();
++  const t = useTokens();
+   const [phone, setPhone] = useState('');
+-  const [email, setEmail] = useState('');
+-  const [password, setPassword] = useState('');
+ 
+   return (
+-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+-        <Text style={[styles.store, { color: theme.primary }]}>{STORE_NAME}</Text>
+-        <Text style={[styles.title, { color: theme.text }]}>Sign in</Text>
+-
+-        {/* Customer: phone number and a one-time code */}
+-        <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+-          <Text style={[styles.cardTitle, { color: theme.text }]}>Customer</Text>
+-          <Text style={[styles.hint, { color: theme.textSecondary }]}>
+-            We send a 6-digit code to your phone. No password needed.
+-          </Text>
+-          <Text style={[styles.label, { color: theme.textSecondary }]}>Mobile number</Text>
+-          <TextInput
+-            value={phone}
+-            onChangeText={setPhone}
+-            placeholder="98XXXXXXXX"
+-            placeholderTextColor={theme.textSecondary}
+-            keyboardType="phone-pad"
+-            style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+-          />
+-          <Pressable
+-            onPress={() => router.push({ pathname: '/verify', params: { phone } })}
+-            style={({ pressed }) => [styles.button, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
+-            <Text style={[styles.buttonText, { color: theme.onPrimary }]}>Send code</Text>
+-          </Pressable>
++    <Screen scroll>
++      <View style={styles.logoRow}>
++        <View style={[styles.logoMark, { backgroundColor: t.primary }]}>
++          <Text style={[styles.logoLetter, { color: t.onPrimary }]}>K</Text>
+         </View>
++        <Txt variant="label">{STORE_NAME}</Txt>
++      </View>
+ 
+-        {/* Staff and admin: email and password */}
+-        <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+-          <Text style={[styles.cardTitle, { color: theme.text }]}>Staff</Text>
+-          <Text style={[styles.label, { color: theme.textSecondary }]}>Email</Text>
+-          <TextInput
+-            value={email}
+-            onChangeText={setEmail}
+-            placeholder="name@store.example"
+-            placeholderTextColor={theme.textSecondary}
+-            autoCapitalize="none"
+-            keyboardType="email-address"
+-            style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+-          />
+-          <Text style={[styles.label, { color: theme.textSecondary }]}>Password</Text>
+-          <TextInput
+-            value={password}
+-            onChangeText={setPassword}
+-            secureTextEntry
+-            style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+-          />
+-          <Pressable
+-            onPress={() => signInAs('staff')}
+-            style={({ pressed }) => [styles.button, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
+-            <Text style={[styles.buttonText, { color: theme.onPrimary }]}>Sign in as staff</Text>
+-          </Pressable>
+-        </View>
++      <Txt variant="h1" style={styles.top}>
++        Sign in
++      </Txt>
++
++      <Segmented<'customer' | 'staff'>
++        value="customer"
++        options={[
++          { label: 'Customer', value: 'customer' },
++          { label: 'Staff', value: 'staff' },
++        ]}
++        onChange={(next) => {
++          if (next === 'staff') router.push('/staff-sign-in');
++        }}
++      />
++
++      <Field
++        label="Mobile number"
++        prefix="+977"
++        placeholder="98XXXXXXXX"
++        keyboardType="phone-pad"
++        value={phone}
++        onChangeText={setPhone}
++        maxLength={10}
++      />
++
++      <Button
++        label="Send code"
++        disabled={phone.length < 10}
++        onPress={() => router.push({ pathname: '/verify', params: { phone } })}
++      />
+ 
+-        {/* Testing shortcut: remove before release */}
+-        <Pressable onPress={() => signInAs('customer')} style={styles.testLink}>
+-          <Text style={[styles.testText, { color: theme.textSecondary }]}>
+-            Test: continue as customer
+-          </Text>
+-        </Pressable>
+-      </ScrollView>
+-    </SafeAreaView>
++      <Pressable onPress={() => router.push('/create-account')} style={styles.linkRow}>
++        <Txt variant="small" tone="muted">
++          New here?{' '}
++        </Txt>
++        <Txt variant="label" tone="primary">
++          Create account
++        </Txt>
++      </Pressable>
++    </Screen>
+   );
+ }
+ 
+ const styles = StyleSheet.create({
+-  container: { flex: 1 },
+-  content: { padding: 16, gap: 16 },
+-  store: { fontSize: 14, fontWeight: '700' },
+-  title: { fontSize: 28, fontWeight: '700' },
+-  card: { borderRadius: 14, borderWidth: 1, padding: 16, gap: 8 },
+-  cardTitle: { fontSize: 18, fontWeight: '700' },
+-  hint: { fontSize: 14, lineHeight: 20 },
+-  label: { fontSize: 13, fontWeight: '600', marginTop: 4 },
+-  input: {
+-    borderWidth: 1,
+-    borderRadius: 10,
+-    paddingHorizontal: 12,
+-    paddingVertical: 12,
+-    fontSize: 16,
+-  },
+-  button: {
+-    borderRadius: 10,
+-    paddingVertical: 14,
+-    alignItems: 'center',
+-    marginTop: 8,
+-  },
+-  buttonText: { fontSize: 16, fontWeight: '700' },
+-  pressed: { opacity: 0.8 },
+-  testLink: { alignItems: 'center', paddingVertical: 8 },
+-  testText: { fontSize: 13, textDecorationLine: 'underline' },
++  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 24 },
++  logoMark: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
++  logoLetter: { fontSize: 20, fontWeight: '700' },
++  top: { marginTop: 16 },
++  linkRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 8 },
+ });
+diff --git a/src/app/(auth)/staff-sign-in.tsx b/src/app/(auth)/staff-sign-in.tsx
+new file mode 100644
+index 0000000..b5b303e
+--- /dev/null
++++ b/src/app/(auth)/staff-sign-in.tsx
+@@ -0,0 +1,65 @@
++import { useState } from 'react';
++import { Pressable, StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { AppBar, Button, Field, Screen, Segmented, Txt } from '@/components/ui/kit';
++import { useSession } from '@/lib/session';
++
++export default function StaffSignInScreen() {
++  const router = useRouter();
++  const { signInAs } = useSession();
++  const [email, setEmail] = useState('');
++  const [password, setPassword] = useState('');
++
++  return (
++    <Screen scroll>
++      <AppBar title="Staff sign in" />
++
++      <Txt variant="h1">Staff sign in</Txt>
++      <Txt variant="small" tone="muted">
++        For store and delivery staff. Use the email your manager gave you.
++      </Txt>
++
++      <Segmented<'customer' | 'staff'>
++        value="staff"
++        options={[
++          { label: 'Customer', value: 'customer' },
++          { label: 'Staff', value: 'staff' },
++        ]}
++        onChange={(next) => {
++          if (next === 'customer') router.replace('/sign-in');
++        }}
++      />
++
++      <Field
++        label="Email"
++        placeholder="name@store.example"
++        keyboardType="email-address"
++        autoCapitalize="none"
++        autoComplete="email"
++        value={email}
++        onChangeText={setEmail}
++      />
++      <Field
++        label="Password"
++        secureTextEntry
++        value={password}
++        onChangeText={setPassword}
++      />
++
++      <Button label="Sign in" onPress={() => signInAs('staff')} />
++
++      <View style={styles.center}>
++        <Pressable onPress={() => router.push('/forgot-password')} accessibilityRole="link">
++          <Txt variant="label" tone="primary">
++            Forgot password?
++          </Txt>
++        </Pressable>
++      </View>
++    </Screen>
++  );
++}
++
++const styles = StyleSheet.create({
++  center: { alignItems: 'center' },
++});
+diff --git a/src/app/(auth)/verify.tsx b/src/app/(auth)/verify.tsx
+index 8ab1a9b..47afeeb 100644
+--- a/src/app/(auth)/verify.tsx
++++ b/src/app/(auth)/verify.tsx
+@@ -1,78 +1,103 @@
+-import { router, useLocalSearchParams } from 'expo-router';
+-import { useState } from 'react';
+-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+-import { SafeAreaView } from 'react-native-safe-area-context';
++import { useEffect, useRef, useState, type ComponentRef } from 'react';
++import { Pressable, StyleSheet, TextInput, View } from 'react-native';
++import { useLocalSearchParams, useRouter } from 'expo-router';
+ 
+-import { useTheme } from '@/hooks/use-theme';
++import { AppBar, Button, Screen, Txt, useTokens } from '@/components/ui/kit';
+ import { useSession } from '@/lib/session';
+ 
++const CODE_LENGTH = 6;
++
+ export default function VerifyScreen() {
+-  const theme = useTheme();
++  const router = useRouter();
++  const t = useTokens();
++  const { phone = '' } = useLocalSearchParams<{ phone?: string }>();
+   const { signInAs } = useSession();
+-  const { phone } = useLocalSearchParams<{ phone?: string }>();
+   const [code, setCode] = useState('');
++  const [seconds, setSeconds] = useState(30);
++  const input = useRef<ComponentRef<typeof TextInput>>(null);
++
++  // Resend countdown, as in the design: "Resend code in 30s".
++  useEffect(() => {
++    if (seconds <= 0) return;
++    const timer = setTimeout(() => setSeconds((s) => s - 1), 1000);
++    return () => clearTimeout(timer);
++  }, [seconds]);
+ 
+   return (
+-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+-      <Pressable onPress={() => router.back()} style={styles.back}>
+-        <Text style={[styles.backText, { color: theme.primary }]}>Back</Text>
+-      </Pressable>
++    <Screen>
++      <AppBar title="Verify number" />
+ 
+-      <Text style={[styles.title, { color: theme.text }]}>Enter the code</Text>
+-      <Text style={[styles.hint, { color: theme.textSecondary }]}>
+-        We sent a 6-digit code to {phone ? phone : 'your phone'}.
+-      </Text>
++      <Txt variant="h1">Enter the code</Txt>
++      <Txt variant="small" tone="muted">
++        Sent to +977 {phone || '98XXXXXXXX'}
++      </Txt>
+ 
++      <Pressable onPress={() => input.current?.focus()} style={styles.boxes}>
++        {Array.from({ length: CODE_LENGTH }).map((_, index) => {
++          const digit = code[index] ?? '';
++          const active = index === code.length;
++          return (
++            <View
++              key={index}
++              style={[
++                styles.box,
++                {
++                  borderColor: active ? t.primary : t.border,
++                  backgroundColor: t.backgroundElement,
++                },
++              ]}>
++              <Txt variant="h2">{digit}</Txt>
++            </View>
++          );
++        })}
++      </Pressable>
++
++      {/* Hidden input that receives the digits. */}
+       <TextInput
++        ref={input}
+         value={code}
+-        onChangeText={(text) => setCode(text.replace(/[^0-9]/g, ''))}
++        onChangeText={(next) => setCode(next.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+         keyboardType="number-pad"
+-        maxLength={6}
+-        placeholder="000000"
+-        placeholderTextColor={theme.textSecondary}
+-        style={[
+-          styles.input,
+-          { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement },
+-        ]}
++        maxLength={CODE_LENGTH}
++        autoFocus
++        style={styles.hidden}
+       />
+ 
+-      <Pressable
++      <Button
++        label="Verify and continue"
++        disabled={code.length !== CODE_LENGTH}
+         onPress={() => signInAs('customer')}
+-        disabled={code.length !== 6}
+-        style={({ pressed }) => [
+-          styles.button,
+-          { backgroundColor: code.length === 6 ? theme.primary : theme.border },
+-          pressed && styles.pressed,
+-        ]}>
+-        <Text style={[styles.buttonText, { color: code.length === 6 ? theme.onPrimary : theme.textSecondary }]}>
+-          Verify and continue
+-        </Text>
+-      </Pressable>
++      />
+ 
+-      <Text style={[styles.hint, { color: theme.textSecondary, marginTop: 16 }]}>
+-        Didn't get the code? You can ask for a new one in 30 seconds.
+-      </Text>
+-    </SafeAreaView>
++      <View style={styles.links}>
++        <Pressable
++          disabled={seconds > 0}
++          onPress={() => setSeconds(30)}
++          accessibilityRole="button">
++          <Txt variant="label" tone={seconds > 0 ? 'muted' : 'primary'}>
++            {seconds > 0 ? `Resend code in ${seconds}s` : 'Resend code'}
++          </Txt>
++        </Pressable>
++        <Pressable onPress={() => router.push('/code-not-received')} accessibilityRole="link">
++          <Txt variant="label" tone="primary">
++            Code not received?
++          </Txt>
++        </Pressable>
++      </View>
++    </Screen>
+   );
+ }
+ 
+ const styles = StyleSheet.create({
+-  container: { flex: 1, padding: 16, gap: 12 },
+-  back: { paddingVertical: 8 },
+-  backText: { fontSize: 16, fontWeight: '600' },
+-  title: { fontSize: 26, fontWeight: '700' },
+-  hint: { fontSize: 14, lineHeight: 20 },
+-  input: {
+-    borderWidth: 1,
+-    borderRadius: 10,
+-    paddingVertical: 14,
+-    paddingHorizontal: 12,
+-    fontSize: 24,
+-    letterSpacing: 8,
+-    textAlign: 'center',
+-    marginTop: 8,
++  boxes: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
++  box: {
++    flex: 1,
++    height: 56,
++    borderWidth: 2,
++    borderRadius: 12,
++    alignItems: 'center',
++    justifyContent: 'center',
+   },
+-  button: { borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
+-  buttonText: { fontSize: 16, fontWeight: '700' },
+-  pressed: { opacity: 0.8 },
++  hidden: { position: 'absolute', opacity: 0, height: 1, width: 1 },
++  links: { alignItems: 'center', gap: 12, marginTop: 8 },
+ });
+diff --git a/src/app/(customer)/(tabs)/_layout.tsx b/src/app/(customer)/(tabs)/_layout.tsx
+new file mode 100644
+index 0000000..30e33d8
+--- /dev/null
++++ b/src/app/(customer)/(tabs)/_layout.tsx
+@@ -0,0 +1,29 @@
++import { Tabs } from 'expo-router/js-tabs';
++
++import { useTokens } from '@/components/ui/kit';
++import { useCart } from '@/lib/cart';
++
++export default function CustomerTabs() {
++  const t = useTokens();
++  const { count } = useCart();
++
++  return (
++    <Tabs
++      screenOptions={{
++        headerShown: false,
++        tabBarActiveTintColor: t.primary,
++        tabBarInactiveTintColor: t.textSecondary,
++        tabBarStyle: { backgroundColor: t.backgroundElement, borderTopColor: t.border, height: 72, paddingBottom: 12 },
++        tabBarLabelStyle: { fontSize: 12 },
++      }}>
++      <Tabs.Screen name="index" options={{ title: 'Home' }} />
++      <Tabs.Screen name="categories" options={{ title: 'Categories' }} />
++      <Tabs.Screen
++        name="cart"
++        options={{ title: 'Cart', tabBarBadge: count > 0 ? count : undefined }}
++      />
++      <Tabs.Screen name="orders" options={{ title: 'Orders' }} />
++      <Tabs.Screen name="account" options={{ title: 'Account' }} />
++    </Tabs>
++  );
++}
+diff --git a/src/app/(customer)/(tabs)/account.tsx b/src/app/(customer)/(tabs)/account.tsx
+new file mode 100644
+index 0000000..f7aecfa
+--- /dev/null
++++ b/src/app/(customer)/(tabs)/account.tsx
+@@ -0,0 +1,87 @@
++import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { Card, Row, Txt, Button, useTokens } from '@/components/ui/kit';
++import { useSession } from '@/lib/session';
++
++export default function AccountScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const { signOut } = useSession();
++
++  return (
++    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
++      <Txt variant="h1">Account</Txt>
++
++      <Row>
++        <View style={[styles.avatar, { backgroundColor: t.primary }]}>
++          <Txt variant="label" tone="onPrimary">
++            SG
++          </Txt>
++        </View>
++        <View style={styles.grow}>
++          <Txt variant="h2">Sita Gurung</Txt>
++          <Txt variant="small" tone="muted">
++            +977 98XXXXXXXX
++          </Txt>
++        </View>
++      </Row>
++
++      <Card>
++        <Row>
++          <Txt variant="label">Delivery address</Txt>
++          <Pressable accessibilityRole="button">
++            <Txt variant="label" tone="primary">
++              Edit
++            </Txt>
++          </Pressable>
++        </Row>
++        <Txt variant="small">Ward 10, Kohalpur, Banke</Txt>
++        <Txt variant="caption" tone="muted">
++          Gate is blue. Call on arrival.
++        </Txt>
++      </Card>
++
++      <Card style={styles.list}>
++        <Pressable accessibilityRole="button" onPress={() => router.navigate('/orders')} style={styles.item}>
++          <Txt variant="body">My orders</Txt>
++          <Txt variant="body" tone="muted">
++            ›
++          </Txt>
++        </Pressable>
++        <View style={[styles.divider, { backgroundColor: t.border }]} />
++        <View style={styles.item}>
++          <Txt variant="body">Language</Txt>
++          <Txt variant="small" tone="muted">
++            English
++          </Txt>
++        </View>
++        <View style={[styles.divider, { backgroundColor: t.border }]} />
++        <View style={styles.item}>
++          <Txt variant="body">Notifications</Txt>
++          <Txt variant="small" tone="muted">
++            On
++          </Txt>
++        </View>
++        <View style={[styles.divider, { backgroundColor: t.border }]} />
++        <Pressable accessibilityRole="button" style={styles.item}>
++          <Txt variant="body">Help and contact</Txt>
++          <Txt variant="body" tone="muted">
++            ›
++          </Txt>
++        </Pressable>
++      </Card>
++
++      <Button label="Sign out" variant="danger" onPress={signOut} />
++    </ScrollView>
++  );
++}
++
++const styles = StyleSheet.create({
++  content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 16 },
++  avatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
++  grow: { flex: 1 },
++  list: { padding: 0, gap: 0 },
++  item: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 },
++  divider: { height: StyleSheet.hairlineWidth },
++});
+diff --git a/src/app/(customer)/(tabs)/cart.tsx b/src/app/(customer)/(tabs)/cart.tsx
+new file mode 100644
+index 0000000..7da6d73
+--- /dev/null
++++ b/src/app/(customer)/(tabs)/cart.tsx
+@@ -0,0 +1,95 @@
++import { ScrollView, StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { BottomBar, Button, Card, ProductImage, Row, Screen, Stepper, Txt, useTokens } from '@/components/ui/kit';
++import { findProduct } from '@/data/mock';
++import { useCart } from '@/lib/cart';
++import { rs } from '@/lib/format';
++
++export default function CartScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const { lines, setQty, total, count } = useCart();
++
++  if (lines.length === 0) {
++    return (
++      <Screen>
++        <View style={styles.empty}>
++          <Txt variant="h1" style={styles.center}>
++            Your cart is empty
++          </Txt>
++          <Txt variant="small" tone="muted" style={styles.center}>
++            Add fresh vegetables, groceries and household items to start.
++          </Txt>
++          <Button label="Start shopping" onPress={() => router.navigate('/')} />
++        </View>
++      </Screen>
++    );
++  }
++
++  return (
++    <View style={[styles.fill, { backgroundColor: t.background }]}>
++      <ScrollView contentContainerStyle={styles.content}>
++        <Txt variant="h1">Your cart</Txt>
++
++        {lines.map((line) => {
++          const product = findProduct(line.productId);
++          if (!product) return null;
++          return (
++            <Card key={line.productId} style={styles.line}>
++              <Row>
++                <View style={styles.thumb}>
++                  <ProductImage source={product.image} height={64} radius={10} />
++                </View>
++                <View style={styles.info}>
++                  <Txt variant="label">{product.name}</Txt>
++                  <Txt variant="caption" tone="muted">
++                    {rs(product.price)} / {product.unit}
++                  </Txt>
++                </View>
++              </Row>
++              <Row>
++                <Stepper
++                  value={line.qty}
++                  min={0}
++                  max={product.stock}
++                  onChange={(next) => setQty(line.productId, next)}
++                />
++                <Txt variant="label">{rs(product.price * line.qty)}</Txt>
++              </Row>
++            </Card>
++          );
++        })}
++
++        <Txt variant="small" tone="muted">
++          Cash on delivery. Pay when your order arrives.
++        </Txt>
++      </ScrollView>
++
++      <BottomBar>
++        <Row>
++          <View>
++            <Txt variant="caption" tone="muted">
++              Total · {count} items
++            </Txt>
++            <Txt variant="h2" tone="primary">
++              {rs(total)}
++            </Txt>
++          </View>
++          <Button label="Checkout" style={styles.checkout} onPress={() => router.push('/checkout')} />
++        </Row>
++      </BottomBar>
++    </View>
++  );
++}
++
++const styles = StyleSheet.create({
++  fill: { flex: 1 },
++  content: { padding: 16, paddingTop: 56, paddingBottom: 24, gap: 12 },
++  empty: { flex: 1, justifyContent: 'center', padding: 24, gap: 16 },
++  center: { textAlign: 'center' },
++  line: { gap: 12 },
++  thumb: { width: 64 },
++  info: { flex: 1, gap: 4 },
++  checkout: { minWidth: 160 },
++});
+diff --git a/src/app/(customer)/(tabs)/categories.tsx b/src/app/(customer)/(tabs)/categories.tsx
+new file mode 100644
+index 0000000..4e5f8fa
+--- /dev/null
++++ b/src/app/(customer)/(tabs)/categories.tsx
+@@ -0,0 +1,97 @@
++import { useState } from 'react';
++import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { Button, Chip, Pill, ProductImage, Txt, useTokens } from '@/components/ui/kit';
++import { categories, products, type Product } from '@/data/mock';
++import { rs } from '@/lib/format';
++import { useCart } from '@/lib/cart';
++
++// Search and browse. With no query it lists everything in the chosen category.
++export default function CategoriesScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const { add } = useCart();
++  const [query, setQuery] = useState('');
++  const [category, setCategory] = useState<string | null>(null);
++
++  const q = query.trim().toLowerCase();
++  const results = products.filter(
++    (p) =>
++      (category === null || p.category === category) &&
++      (q === '' || p.name.toLowerCase().includes(q)),
++  );
++
++  const open = (product: Product) => router.push({ pathname: '/product/[id]', params: { id: product.id } });
++
++  return (
++    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
++      <Txt variant="h1">Search</Txt>
++
++      <View style={[styles.search, { backgroundColor: t.backgroundElement, borderColor: t.border }]}>
++        <TextInput
++          value={query}
++          onChangeText={setQuery}
++          placeholder="Search groceries · खोज्नुहोस्"
++          placeholderTextColor={t.textSecondary}
++          autoCapitalize="none"
++          style={[styles.searchInput, { color: t.text }]}
++        />
++      </View>
++
++      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
++        <Chip label="All" selected={category === null} onPress={() => setCategory(null)} />
++        {categories.map((name) => (
++          <Chip key={name} label={name} selected={category === name} onPress={() => setCategory(name)} />
++        ))}
++      </ScrollView>
++
++      <Txt variant="small" tone="muted">
++        {q ? `${results.length} results for "${query.trim()}"` : `${results.length} products`}
++      </Txt>
++
++      {results.length === 0 ? (
++        <Txt variant="small" tone="muted">
++          Nothing matches that search. Try another word.
++        </Txt>
++      ) : null}
++
++      {results.map((product) => {
++        const unavailable = product.stock <= 0 || product.licensePending;
++        return (
++          <Pressable
++            key={product.id}
++            accessibilityRole="button"
++            onPress={() => open(product)}
++            style={[styles.row, { backgroundColor: t.backgroundElement, borderColor: t.border }]}>
++            <View style={styles.thumb}>
++              <ProductImage source={product.image} height={56} radius={10} />
++            </View>
++            <View style={styles.info}>
++              <Txt variant="label">{product.name}</Txt>
++              <Txt variant="caption" tone="muted">
++                {product.unit} · {rs(product.price)}
++              </Txt>
++              {product.licensePending ? <Pill label="Licence pending" tone="warning" /> : null}
++              {product.stock <= 0 && !product.licensePending ? <Pill label="Out of stock" tone="danger" /> : null}
++            </View>
++            {unavailable ? null : (
++              <Button label="+" style={styles.add} onPress={() => add(product.id)} />
++            )}
++          </Pressable>
++        );
++      })}
++    </ScrollView>
++  );
++}
++
++const styles = StyleSheet.create({
++  content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 14 },
++  search: { height: 48, borderRadius: 24, borderWidth: 1, paddingHorizontal: 16, justifyContent: 'center' },
++  searchInput: { fontSize: 16, padding: 0 },
++  chips: { gap: 8 },
++  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 12, padding: 10 },
++  thumb: { width: 56 },
++  info: { flex: 1, gap: 4, alignItems: 'flex-start' },
++  add: { minHeight: 36, width: 36, height: 36, borderRadius: 18, paddingHorizontal: 0 },
++});
+diff --git a/src/app/(customer)/(tabs)/index.tsx b/src/app/(customer)/(tabs)/index.tsx
+new file mode 100644
+index 0000000..c09a2c4
+--- /dev/null
++++ b/src/app/(customer)/(tabs)/index.tsx
+@@ -0,0 +1,98 @@
++import { useEffect, useState } from 'react';
++import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { ProductCard } from '@/components/product-card';
++import { Chip, Skeleton, Txt, useTokens } from '@/components/ui/kit';
++import { STORE_NAME, STORE_NAME_NE } from '@/constants/store';
++import { categories, products } from '@/data/mock';
++import { useCart } from '@/lib/cart';
++
++export default function HomeScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const { add, qtyOf } = useCart();
++  const [category, setCategory] = useState(categories[0]);
++  const [loading, setLoading] = useState(true);
++
++  // Sample data loads instantly; the skeleton shows the loading state from the design.
++  useEffect(() => {
++    const timer = setTimeout(() => setLoading(false), 600);
++    return () => clearTimeout(timer);
++  }, []);
++
++  const visible = products.filter((p) => p.category === category);
++
++  return (
++    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
++      <View style={[styles.header, { backgroundColor: t.primary }]}>
++        <Txt variant="h2" tone="onPrimary" style={styles.brand}>
++          {STORE_NAME}
++        </Txt>
++        <Txt variant="small" tone="onPrimary" style={styles.brandNe}>
++          {STORE_NAME_NE}
++        </Txt>
++        <Pressable
++          accessibilityRole="search"
++          onPress={() => router.push('/categories')}
++          style={[styles.search, { backgroundColor: t.backgroundElement }]}>
++          <TextInput
++            editable={false}
++            placeholder="Search groceries · खोज्नुहोस्"
++            placeholderTextColor={t.textSecondary}
++            style={[styles.searchInput, { color: t.text }]}
++          />
++        </Pressable>
++      </View>
++
++      <View style={styles.body}>
++        <Txt variant="h2">Categories</Txt>
++        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
++          {categories.map((name) => (
++            <Chip key={name} label={name} selected={name === category} onPress={() => setCategory(name)} />
++          ))}
++        </ScrollView>
++
++        <Txt variant="h2">Popular now</Txt>
++
++        {loading ? (
++          <View style={styles.grid}>
++            {[0, 1, 2, 3].map((i) => (
++              <View key={i} style={styles.tile}>
++                <Skeleton height={110} />
++                <Skeleton height={14} width="80%" />
++                <Skeleton height={12} width="50%" />
++              </View>
++            ))}
++          </View>
++        ) : (
++          <View style={styles.grid}>
++            {visible.map((product) => (
++              <View key={product.id} style={styles.tile}>
++                <ProductCard
++                  product={product}
++                  inCart={qtyOf(product.id)}
++                  onOpen={() => router.push({ pathname: '/product/[id]', params: { id: product.id } })}
++                  onAdd={() => add(product.id)}
++                />
++              </View>
++            ))}
++          </View>
++        )}
++      </View>
++    </ScrollView>
++  );
++}
++
++const styles = StyleSheet.create({
++  content: { paddingBottom: 32 },
++  header: { paddingHorizontal: 16, paddingTop: 56, paddingBottom: 16, gap: 2 },
++  brand: { color: '#FFFFFF' },
++  brandNe: { opacity: 0.85, marginBottom: 12 },
++  search: { height: 48, borderRadius: 24, justifyContent: 'center', paddingHorizontal: 16 },
++  searchInput: { fontSize: 16, padding: 0 },
++  body: { padding: 16, gap: 16 },
++  chips: { gap: 8 },
++  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
++  tile: { width: '47%', gap: 6 },
++});
+diff --git a/src/app/(customer)/(tabs)/orders.tsx b/src/app/(customer)/(tabs)/orders.tsx
+new file mode 100644
+index 0000000..518aa4b
+--- /dev/null
++++ b/src/app/(customer)/(tabs)/orders.tsx
+@@ -0,0 +1,49 @@
++import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
++import { customerOrders, type OrderStatus } from '@/data/mock';
++import { rs } from '@/lib/format';
++
++const pillTone: Record<OrderStatus, 'primary' | 'neutral' | 'warning'> = {
++  New: 'primary',
++  Packed: 'warning',
++  'Out for delivery': 'warning',
++  Delivered: 'neutral',
++};
++
++export default function OrdersScreen() {
++  const router = useRouter();
++  const t = useTokens();
++
++  return (
++    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
++      <Txt variant="h1">My orders</Txt>
++
++      {customerOrders.map((order) => (
++        <Pressable
++          key={order.no}
++          accessibilityRole="button"
++          onPress={() => router.push({ pathname: '/order/[no]', params: { no: order.no } })}>
++          <Card>
++            <Row>
++              <Txt variant="label">{order.no}</Txt>
++              <Pill label={order.status} tone={pillTone[order.status]} />
++            </Row>
++            <Row>
++              <Txt variant="small" tone="muted">
++                {order.placedAt}
++              </Txt>
++              <Txt variant="label">{rs(order.total)}</Txt>
++            </Row>
++          </Card>
++        </Pressable>
++      ))}
++      <View />
++    </ScrollView>
++  );
++}
++
++const styles = StyleSheet.create({
++  content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
++});
+diff --git a/src/app/(customer)/_layout.tsx b/src/app/(customer)/_layout.tsx
+index 661d208..a3fc938 100644
+--- a/src/app/(customer)/_layout.tsx
++++ b/src/app/(customer)/_layout.tsx
+@@ -1,22 +1,8 @@
+-import { Tabs } from 'expo-router/js-tabs';
++import { Stack } from 'expo-router';
+ 
+-import { useTheme } from '@/hooks/use-theme';
++export const unstable_settings = { initialRouteName: '(tabs)' };
+ 
++// Customer shop: the five tabs, plus the screens pushed on top of them (product, checkout, payment, orders).
+ export default function CustomerLayout() {
+-  const theme = useTheme();
+-
+-  return (
+-    <Tabs
+-      screenOptions={{
+-        headerShown: false,
+-        tabBarActiveTintColor: theme.primary,
+-        tabBarInactiveTintColor: theme.textSecondary,
+-        tabBarStyle: { backgroundColor: theme.backgroundElement, borderTopColor: theme.border },
+-      }}>
+-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
+-      <Tabs.Screen name="cart" options={{ title: 'Cart' }} />
+-      <Tabs.Screen name="orders" options={{ title: 'Orders' }} />
+-      <Tabs.Screen name="account" options={{ title: 'Account' }} />
+-    </Tabs>
+-  );
++  return <Stack screenOptions={{ headerShown: false }} />;
+ }
+diff --git a/src/app/(customer)/account.tsx b/src/app/(customer)/account.tsx
+deleted file mode 100644
+index dc825d1..0000000
+--- a/src/app/(customer)/account.tsx
++++ /dev/null
+@@ -1,46 +0,0 @@
+-import { Pressable, StyleSheet, Text, View } from 'react-native';
+-import { SafeAreaView } from 'react-native-safe-area-context';
+-
+-import { STORE_NAME } from '@/constants/store';
+-import { useTheme } from '@/hooks/use-theme';
+-import { useSession } from '@/lib/session';
+-
+-export default function AccountScreen() {
+-  const theme = useTheme();
+-  const { signOut } = useSession();
+-
+-  return (
+-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+-      <Text style={[styles.title, { color: theme.text }]}>Account</Text>
+-
+-      <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+-        <Text style={[styles.label, { color: theme.textSecondary }]}>Name</Text>
+-        <Text style={[styles.value, { color: theme.text }]}>Customer name (sample)</Text>
+-        <Text style={[styles.label, { color: theme.textSecondary }]}>Mobile</Text>
+-        <Text style={[styles.value, { color: theme.text }]}>98XXXXXXXX</Text>
+-        <Text style={[styles.label, { color: theme.textSecondary }]}>Delivery address</Text>
+-        <Text style={[styles.value, { color: theme.text }]}>Sample address, Kathmandu</Text>
+-      </View>
+-
+-      <Text style={[styles.store, { color: theme.textSecondary }]}>{STORE_NAME}</Text>
+-
+-      <Pressable
+-        onPress={signOut}
+-        style={({ pressed }) => [styles.signOut, { borderColor: theme.danger }, pressed && styles.pressed]}>
+-        <Text style={[styles.signOutText, { color: theme.danger }]}>Sign out</Text>
+-      </Pressable>
+-    </SafeAreaView>
+-  );
+-}
+-
+-const styles = StyleSheet.create({
+-  container: { flex: 1, padding: 16, gap: 14 },
+-  title: { fontSize: 24, fontWeight: '700' },
+-  card: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 4 },
+-  label: { fontSize: 13, marginTop: 8 },
+-  value: { fontSize: 16, fontWeight: '600' },
+-  store: { fontSize: 13, textAlign: 'center' },
+-  signOut: { borderWidth: 1, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
+-  signOutText: { fontSize: 16, fontWeight: '700' },
+-  pressed: { opacity: 0.7 },
+-});
+diff --git a/src/app/(customer)/cart.tsx b/src/app/(customer)/cart.tsx
+deleted file mode 100644
+index b400a03..0000000
+--- a/src/app/(customer)/cart.tsx
++++ /dev/null
+@@ -1,102 +0,0 @@
+-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+-import { SafeAreaView } from 'react-native-safe-area-context';
+-
+-import { CURRENCY } from '@/constants/store';
+-import { findProduct } from '@/data/mock';
+-import { useTheme } from '@/hooks/use-theme';
+-import { useCart } from '@/lib/cart';
+-
+-export default function CartScreen() {
+-  const theme = useTheme();
+-  const { lines, setQty } = useCart();
+-
+-  const rows = lines
+-    .map((line) => ({ line, product: findProduct(line.productId) }))
+-    .filter((row) => row.product !== undefined);
+-
+-  const total = rows.reduce((sum, row) => sum + (row.product?.price ?? 0) * row.line.qty, 0);
+-
+-  return (
+-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+-      <Text style={[styles.title, { color: theme.text }]}>Your cart</Text>
+-
+-      {rows.length === 0 ? (
+-        <View style={styles.empty}>
+-          <Text style={[styles.emptyTitle, { color: theme.text }]}>Your cart is empty</Text>
+-          <Text style={[styles.emptyText, { color: theme.textSecondary }]}>Add groceries from the Home tab.</Text>
+-        </View>
+-      ) : (
+-        <>
+-          <ScrollView contentContainerStyle={styles.list}>
+-            {rows.map(({ line, product }) =>
+-              product ? (
+-                <View
+-                  key={line.productId}
+-                  style={[styles.row, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+-                  <Image source={product.image} style={styles.thumb} resizeMode="cover" />
+-                  <View style={styles.rowText}>
+-                    <Text style={[styles.name, { color: theme.text }]}>{product.name}</Text>
+-                    <Text style={[styles.unit, { color: theme.textSecondary }]}>
+-                      {CURRENCY} {product.price.toLocaleString('en-US')} · {product.unit}
+-                    </Text>
+-                  </View>
+-                  <View style={styles.stepper}>
+-                    <Pressable
+-                      onPress={() => setQty(line.productId, line.qty - 1)}
+-                      style={[styles.stepBtn, { borderColor: theme.border }]}>
+-                      <Text style={[styles.stepText, { color: theme.text }]}>−</Text>
+-                    </Pressable>
+-                    <Text style={[styles.qty, { color: theme.text }]}>{line.qty}</Text>
+-                    <Pressable
+-                      onPress={() => setQty(line.productId, line.qty + 1)}
+-                      style={[styles.stepBtn, { borderColor: theme.border }]}>
+-                      <Text style={[styles.stepText, { color: theme.text }]}>+</Text>
+-                    </Pressable>
+-                  </View>
+-                </View>
+-              ) : null,
+-            )}
+-          </ScrollView>
+-
+-          <View style={[styles.summary, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+-            <View style={styles.totalRow}>
+-              <Text style={[styles.totalLabel, { color: theme.text }]}>Total</Text>
+-              <Text style={[styles.totalValue, { color: theme.primary }]}>
+-                {CURRENCY} {total.toLocaleString('en-US')}
+-              </Text>
+-            </View>
+-            <Text style={[styles.payment, { color: theme.textSecondary }]}>Payment: cash on delivery</Text>
+-            <Pressable style={[styles.checkout, { backgroundColor: theme.primary }]}>
+-              <Text style={[styles.checkoutText, { color: theme.onPrimary }]}>Place order</Text>
+-            </Pressable>
+-          </View>
+-        </>
+-      )}
+-    </SafeAreaView>
+-  );
+-}
+-
+-const styles = StyleSheet.create({
+-  container: { flex: 1, padding: 16, gap: 12 },
+-  title: { fontSize: 24, fontWeight: '700' },
+-  list: { gap: 10, paddingBottom: 8 },
+-  row: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 14, padding: 10, gap: 10 },
+-  thumb: { width: 56, height: 56, borderRadius: 10 },
+-  rowText: { flex: 1, minWidth: 0 },
+-  name: { fontSize: 15, fontWeight: '600' },
+-  unit: { fontSize: 13, marginTop: 2 },
+-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+-  stepBtn: { width: 30, height: 30, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+-  stepText: { fontSize: 18, fontWeight: '600' },
+-  qty: { minWidth: 20, textAlign: 'center', fontSize: 15, fontWeight: '600' },
+-  summary: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 8 },
+-  totalRow: { flexDirection: 'row', justifyContent: 'space-between' },
+-  totalLabel: { fontSize: 16, fontWeight: '600' },
+-  totalValue: { fontSize: 18, fontWeight: '700' },
+-  payment: { fontSize: 13 },
+-  checkout: { borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginTop: 6 },
+-  checkoutText: { fontSize: 16, fontWeight: '700' },
+-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
+-  emptyTitle: { fontSize: 18, fontWeight: '600' },
+-  emptyText: { fontSize: 14 },
+-});
+diff --git a/src/app/(customer)/checkout.tsx b/src/app/(customer)/checkout.tsx
+new file mode 100644
+index 0000000..0becf87
+--- /dev/null
++++ b/src/app/(customer)/checkout.tsx
+@@ -0,0 +1,86 @@
++import { useState } from 'react';
++import { StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { AppBar, BottomBar, Button, Card, Field, RadioRow, Row, Screen, Txt } from '@/components/ui/kit';
++import { useCart } from '@/lib/cart';
++import { rs } from '@/lib/format';
++
++// Delivery details come from the account, so the customer only confirms them here.
++export default function CheckoutScreen() {
++  const router = useRouter();
++  const { total, clear } = useCart();
++  const [note, setNote] = useState('');
++
++  return (
++    <View style={styles.fill}>
++      <Screen scroll>
++        <AppBar title="Checkout" />
++
++        <Card style={styles.card}>
++          <Row>
++            <Txt variant="caption" tone="muted">
++              Delivering to
++            </Txt>
++            <Txt variant="label" tone="primary" onPress={() => router.navigate('/account')}>
++              Change
++            </Txt>
++          </Row>
++          <Txt variant="label">Sita Gurung · +977 98XXXXXXXX</Txt>
++          <Txt variant="small">Ward 10, Kohalpur, Banke</Txt>
++          <Txt variant="caption" tone="muted">
++            Saved when you created your account
++          </Txt>
++        </Card>
++
++        <Field
++          label="Note for rider (optional)"
++          placeholder="Gate colour, floor, etc."
++          multiline
++          value={note}
++          onChangeText={setNote}
++        />
++
++        <Txt variant="label">Payment</Txt>
++        <RadioRow
++          label="Cash on delivery"
++          description="Pay the rider when you receive the order"
++          selected
++        />
++        <RadioRow
++          label="Pay online"
++          description="eSewa, Khalti, mobile banking or QR"
++          selected={false}
++          onPress={() => router.push('/payment')}
++        />
++      </Screen>
++
++      <BottomBar>
++        <Row>
++          <View>
++            <Txt variant="caption" tone="muted">
++              Total
++            </Txt>
++            <Txt variant="h2" tone="primary">
++              {rs(total)}
++            </Txt>
++          </View>
++          <Button
++            label="Place order"
++            style={styles.place}
++            onPress={() => {
++              clear();
++              router.push('/order-placed');
++            }}
++          />
++        </Row>
++      </BottomBar>
++    </View>
++  );
++}
++
++const styles = StyleSheet.create({
++  fill: { flex: 1 },
++  card: { gap: 4 },
++  place: { minWidth: 160 },
++});
+diff --git a/src/app/(customer)/index.tsx b/src/app/(customer)/index.tsx
+deleted file mode 100644
+index d1ac8b6..0000000
+--- a/src/app/(customer)/index.tsx
++++ /dev/null
+@@ -1,126 +0,0 @@
+-import { useState } from 'react';
+-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+-import { SafeAreaView } from 'react-native-safe-area-context';
+-
+-import { CURRENCY, STORE_NAME } from '@/constants/store';
+-import { useTheme } from '@/hooks/use-theme';
+-import { useCart } from '@/lib/cart';
+-import { categories, products } from '@/data/mock';
+-
+-export default function HomeScreen() {
+-  const theme = useTheme();
+-  const { add, count } = useCart();
+-  const [category, setCategory] = useState('All');
+-  const [query, setQuery] = useState('');
+-
+-  const visible = products.filter((p) => {
+-    const matchesCategory = category === 'All' || p.category === category;
+-    const matchesQuery = p.name.toLowerCase().includes(query.trim().toLowerCase());
+-    return matchesCategory && matchesQuery;
+-  });
+-
+-  return (
+-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+-        <View style={styles.header}>
+-          <View>
+-            <Text style={[styles.storeName, { color: theme.primary }]}>{STORE_NAME}</Text>
+-            <Text style={[styles.location, { color: theme.textSecondary }]}>Delivering to your location</Text>
+-          </View>
+-          <View style={[styles.cartBadge, { backgroundColor: theme.backgroundSelected }]}>
+-            <Text style={[styles.cartBadgeText, { color: theme.text }]}>Cart {count}</Text>
+-          </View>
+-        </View>
+-
+-        <TextInput
+-          value={query}
+-          onChangeText={setQuery}
+-          placeholder="Search groceries"
+-          placeholderTextColor={theme.textSecondary}
+-          style={[
+-            styles.search,
+-            { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border },
+-          ]}
+-        />
+-
+-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+-          {categories.map((name) => {
+-            const selected = name === category;
+-            return (
+-              <Pressable
+-                key={name}
+-                onPress={() => setCategory(name)}
+-                style={[
+-                  styles.chip,
+-                  {
+-                    backgroundColor: selected ? theme.primary : theme.backgroundElement,
+-                    borderColor: selected ? theme.primary : theme.border,
+-                  },
+-                ]}>
+-                <Text style={[styles.chipText, { color: selected ? theme.onPrimary : theme.text }]}>{name}</Text>
+-              </Pressable>
+-            );
+-          })}
+-        </ScrollView>
+-
+-        <View style={styles.grid}>
+-          {visible.map((product) => {
+-            const inStock = product.stock > 0;
+-            return (
+-              <View
+-                key={product.id}
+-                style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+-                <Image source={product.image} style={styles.photo} resizeMode="cover" />
+-                <Text style={[styles.name, { color: theme.text }]}>{product.name}</Text>
+-                <Text style={[styles.unit, { color: theme.textSecondary }]}>{product.unit}</Text>
+-                <Text style={[styles.price, { color: theme.primary }]}>
+-                  {CURRENCY} {product.price.toLocaleString('en-US')}
+-                </Text>
+-                <Pressable
+-                  disabled={!inStock}
+-                  onPress={() => add(product.id)}
+-                  style={({ pressed }) => [
+-                    styles.addButton,
+-                    { backgroundColor: inStock ? theme.primary : theme.border },
+-                    pressed && styles.pressed,
+-                  ]}>
+-                  <Text style={[styles.addText, { color: inStock ? theme.onPrimary : theme.textSecondary }]}>
+-                    {inStock ? 'Add' : 'Out of stock'}
+-                  </Text>
+-                </Pressable>
+-              </View>
+-            );
+-          })}
+-        </View>
+-
+-        {visible.length === 0 && (
+-          <Text style={[styles.empty, { color: theme.textSecondary }]}>No products match your search.</Text>
+-        )}
+-      </ScrollView>
+-    </SafeAreaView>
+-  );
+-}
+-
+-const styles = StyleSheet.create({
+-  container: { flex: 1 },
+-  content: { padding: 16, gap: 14, paddingBottom: 32 },
+-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+-  storeName: { fontSize: 20, fontWeight: '700' },
+-  location: { fontSize: 13, marginTop: 4 },
+-  cartBadge: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+-  cartBadgeText: { fontSize: 14, fontWeight: '600' },
+-  search: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+-  chips: { gap: 8 },
+-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1 },
+-  chipText: { fontSize: 14, fontWeight: '600' },
+-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 },
+-  card: { width: '48%', borderRadius: 14, borderWidth: 1, padding: 10, gap: 4 },
+-  photo: { width: '100%', height: 110, borderRadius: 10, marginBottom: 6 },
+-  name: { fontSize: 15, fontWeight: '600' },
+-  unit: { fontSize: 13 },
+-  price: { fontSize: 15, fontWeight: '700', marginTop: 4 },
+-  addButton: { borderRadius: 8, paddingVertical: 9, alignItems: 'center', marginTop: 8 },
+-  addText: { fontSize: 14, fontWeight: '700' },
+-  pressed: { opacity: 0.8 },
+-  empty: { textAlign: 'center', marginTop: 24, fontSize: 15 },
+-});
+diff --git a/src/app/(customer)/link-wallet.tsx b/src/app/(customer)/link-wallet.tsx
+new file mode 100644
+index 0000000..9eecfe5
+--- /dev/null
++++ b/src/app/(customer)/link-wallet.tsx
+@@ -0,0 +1,31 @@
++import { useState } from 'react';
++import { useRouter } from 'expo-router';
++
++import { AppBar, Button, Field, Screen, Txt } from '@/components/ui/kit';
++
++export default function LinkWalletScreen() {
++  const router = useRouter();
++  const [number, setNumber] = useState('');
++
++  return (
++    <Screen scroll>
++      <AppBar title="Link eSewa" />
++
++      <Txt variant="h1">Use your eSewa number</Txt>
++      <Txt variant="small" tone="muted">
++        We send a one-time code to your eSewa number to link it. You will not need to link it again.
++      </Txt>
++
++      <Field
++        label="eSewa mobile number"
++        placeholder="98XXXXXXXX"
++        keyboardType="phone-pad"
++        maxLength={10}
++        value={number}
++        onChangeText={setNumber}
++      />
++
++      <Button label="Send code" disabled={number.length < 10} onPress={() => router.back()} />
++    </Screen>
++  );
++}
+diff --git a/src/app/(customer)/order-placed.tsx b/src/app/(customer)/order-placed.tsx
+new file mode 100644
+index 0000000..f78a3b1
+--- /dev/null
++++ b/src/app/(customer)/order-placed.tsx
+@@ -0,0 +1,39 @@
++import { StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { Button, Screen, Txt, useTokens } from '@/components/ui/kit';
++
++export default function OrderPlacedScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const orderNo = 'KM-482913';
++
++  return (
++    <Screen>
++      <View style={styles.center}>
++        <View style={[styles.mark, { backgroundColor: t.success }]}>
++          <Txt variant="h1" tone="onPrimary">
++            ✓
++          </Txt>
++        </View>
++        <Txt variant="h1">Order placed</Txt>
++        <Txt variant="label">Order number {orderNo}</Txt>
++        <Txt variant="small" tone="muted" style={styles.centerText}>
++          Pay in cash when your order arrives. We will call you to confirm.
++        </Txt>
++      </View>
++
++      <Button
++        label="Track my order"
++        onPress={() => router.replace({ pathname: '/order/[no]', params: { no: orderNo } })}
++      />
++      <Button label="Back to shop" variant="ghost" onPress={() => router.replace('/')} />
++    </Screen>
++  );
++}
++
++const styles = StyleSheet.create({
++  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
++  centerText: { textAlign: 'center' },
++  mark: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
++});
+diff --git a/src/app/(customer)/order/[no].tsx b/src/app/(customer)/order/[no].tsx
+new file mode 100644
+index 0000000..e310a25
+--- /dev/null
++++ b/src/app/(customer)/order/[no].tsx
+@@ -0,0 +1,59 @@
++import { StyleSheet, View } from 'react-native';
++import { useLocalSearchParams } from 'expo-router';
++
++import { AppBar, Card, Pill, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
++import { findCustomerOrder, type OrderStatus } from '@/data/mock';
++import { rs } from '@/lib/format';
++
++const steps: OrderStatus[] = ['New', 'Packed', 'Out for delivery', 'Delivered'];
++const stepLabels = ['Order placed', 'Packed', 'Out for delivery', 'Delivered'];
++
++export default function OrderTrackingScreen() {
++  const t = useTokens();
++  const { no = '' } = useLocalSearchParams<{ no: string }>();
++  const order = findCustomerOrder(no);
++  const current = steps.indexOf(order.status);
++
++  return (
++    <Screen scroll>
++      <AppBar title={order.no} />
++
++      <Card style={styles.steps}>
++        {stepLabels.map((label, index) => {
++          const done = index <= current;
++          return (
++            <Row key={label}>
++              <View style={styles.stepLeft}>
++                <View style={[styles.dot, { backgroundColor: done ? t.primary : t.backgroundSelected }]} />
++                {index < stepLabels.length - 1 ? (
++                  <View style={[styles.line, { backgroundColor: index < current ? t.primary : t.border }]} />
++                ) : null}
++              </View>
++              <Txt variant="label" tone={done ? 'text' : 'muted'} style={styles.stepLabel}>
++                {label}
++              </Txt>
++              {index === current ? <Pill label="Now" tone="primary" /> : null}
++            </Row>
++          );
++        })}
++      </Card>
++
++      <Card style={styles.delivery}>
++        <Txt variant="label">Delivering to</Txt>
++        <Txt variant="small">Kohalpur, Ward 10, Banke</Txt>
++        <Txt variant="label">
++          {order.paidOnline ? 'Paid online' : `Pay ${rs(order.total)} in cash on delivery`}
++        </Txt>
++      </Card>
++    </Screen>
++  );
++}
++
++const styles = StyleSheet.create({
++  steps: { gap: 14 },
++  stepLeft: { width: 16, alignItems: 'center' },
++  dot: { width: 14, height: 14, borderRadius: 7 },
++  line: { width: 2, height: 22, marginTop: 2 },
++  stepLabel: { flex: 1 },
++  delivery: { gap: 4 },
++});
+diff --git a/src/app/(customer)/orders.tsx b/src/app/(customer)/orders.tsx
+deleted file mode 100644
+index 03c8fa9..0000000
+--- a/src/app/(customer)/orders.tsx
++++ /dev/null
+@@ -1,57 +0,0 @@
+-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+-import { SafeAreaView } from 'react-native-safe-area-context';
+-
+-import { CURRENCY } from '@/constants/store';
+-import { orders, type OrderStatus } from '@/data/mock';
+-import { useTheme } from '@/hooks/use-theme';
+-
+-const statusColor = (status: OrderStatus, theme: ReturnType<typeof useTheme>) => {
+-  switch (status) {
+-    case 'Delivered':
+-      return theme.success;
+-    case 'Out for delivery':
+-      return theme.accent;
+-    default:
+-      return theme.primary;
+-  }
+-};
+-
+-export default function OrdersScreen() {
+-  const theme = useTheme();
+-
+-  return (
+-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+-      <Text style={[styles.title, { color: theme.text }]}>My orders</Text>
+-      <ScrollView contentContainerStyle={styles.list}>
+-        {orders.map((order) => (
+-          <View
+-            key={order.no}
+-            style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+-            <View style={styles.row}>
+-              <Text style={[styles.orderNo, { color: theme.text }]}>{order.no}</Text>
+-              <Text style={[styles.status, { color: statusColor(order.status, theme) }]}>{order.status}</Text>
+-            </View>
+-            <Text style={[styles.meta, { color: theme.textSecondary }]}>
+-              {order.date} · {order.items} items
+-            </Text>
+-            <Text style={[styles.total, { color: theme.text }]}>
+-              {CURRENCY} {order.total.toLocaleString('en-US')}
+-            </Text>
+-          </View>
+-        ))}
+-      </ScrollView>
+-    </SafeAreaView>
+-  );
+-}
+-
+-const styles = StyleSheet.create({
+-  container: { flex: 1, padding: 16, gap: 12 },
+-  title: { fontSize: 24, fontWeight: '700' },
+-  list: { gap: 10, paddingBottom: 16 },
+-  card: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 6 },
+-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+-  orderNo: { fontSize: 15, fontWeight: '700' },
+-  status: { fontSize: 13, fontWeight: '700' },
+-  meta: { fontSize: 13 },
+-  total: { fontSize: 15, fontWeight: '600' },
+-});
+diff --git a/src/app/(customer)/payment-failed.tsx b/src/app/(customer)/payment-failed.tsx
+new file mode 100644
+index 0000000..70cef45
+--- /dev/null
++++ b/src/app/(customer)/payment-failed.tsx
+@@ -0,0 +1,38 @@
++import { StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { Button, Screen, Txt, useTokens } from '@/components/ui/kit';
++
++// Shown when the wallet reports a failed or cancelled payment. No money is taken.
++export default function PaymentFailedScreen() {
++  const router = useRouter();
++  const t = useTokens();
++
++  return (
++    <Screen>
++      <View style={styles.center}>
++        <View style={[styles.mark, { backgroundColor: t.danger }]}>
++          <Txt variant="h1" tone="onPrimary">
++            ✕
++          </Txt>
++        </View>
++        <Txt variant="h1" style={styles.centerText}>
++          Payment didn't go through
++        </Txt>
++        <Txt variant="small" tone="muted" style={styles.centerText}>
++          No money was taken. Your cart is saved. You can try again or pay on delivery.
++        </Txt>
++      </View>
++
++      <Button label="Try again" onPress={() => router.back()} />
++      <Button label="Choose another method" variant="secondary" onPress={() => router.back()} />
++      <Button label="Cash on delivery instead" variant="ghost" onPress={() => router.replace('/checkout')} />
++    </Screen>
++  );
++}
++
++const styles = StyleSheet.create({
++  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
++  centerText: { textAlign: 'center' },
++  mark: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
++});
+diff --git a/src/app/(customer)/payment-redirect.tsx b/src/app/(customer)/payment-redirect.tsx
+new file mode 100644
+index 0000000..8552071
+--- /dev/null
++++ b/src/app/(customer)/payment-redirect.tsx
+@@ -0,0 +1,43 @@
++import { useEffect } from 'react';
++import { ActivityIndicator, StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { Button, Screen, Txt, useTokens } from '@/components/ui/kit';
++import { useCart } from '@/lib/cart';
++import { rs } from '@/lib/format';
++
++// Shown while the customer confirms the payment in the wallet app.
++// The redirect to the real wallet is added with the payment gateway step.
++export default function PaymentRedirectScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const { total } = useCart();
++
++  useEffect(() => {
++    const timer = setTimeout(() => router.replace('/payment-verifying'), 2000);
++    return () => clearTimeout(timer);
++  }, [router]);
++
++  return (
++    <Screen>
++      <View style={styles.center}>
++        <ActivityIndicator size="large" color={t.primary} />
++        <Txt variant="h1" style={styles.centerText}>
++          Opening eSewa
++        </Txt>
++        <Txt variant="small" tone="muted" style={styles.centerText}>
++          Confirm {rs(total)} in the eSewa app. Come back here when you are done.
++        </Txt>
++        <Txt variant="caption" tone="muted" style={styles.centerText}>
++          Do not close this screen until the payment is confirmed.
++        </Txt>
++      </View>
++      <Button label="Cancel payment" variant="ghost" onPress={() => router.back()} />
++    </Screen>
++  );
++}
++
++const styles = StyleSheet.create({
++  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
++  centerText: { textAlign: 'center' },
++});
+diff --git a/src/app/(customer)/payment-success.tsx b/src/app/(customer)/payment-success.tsx
+new file mode 100644
+index 0000000..33b4987
+--- /dev/null
++++ b/src/app/(customer)/payment-success.tsx
+@@ -0,0 +1,65 @@
++import { StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { Button, Card, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
++import { rs } from '@/lib/format';
++import { useCart } from '@/lib/cart';
++
++export default function PaymentSuccessScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const { total, clear } = useCart();
++  const orderNo = 'KM-482931';
++
++  return (
++    <Screen>
++      <View style={styles.center}>
++        <View style={[styles.mark, { backgroundColor: t.success }]}>
++          <Txt variant="h1" tone="onPrimary">
++            ✓
++          </Txt>
++        </View>
++        <Txt variant="h1">Payment received</Txt>
++        <Txt variant="small" tone="muted">
++          {rs(total)} paid with eSewa
++        </Txt>
++      </View>
++
++      <Card style={styles.summary}>
++        <Row>
++          <Txt variant="small" tone="muted">
++            Order
++          </Txt>
++          <Txt variant="label">{orderNo}</Txt>
++        </Row>
++        <Row>
++          <Txt variant="small" tone="muted">
++            Delivery
++          </Txt>
++          <Txt variant="label">Today, 5:00 PM to 7:00 PM</Txt>
++        </Row>
++        <Row>
++          <Txt variant="small" tone="muted">
++            Receipt
++          </Txt>
++          <Txt variant="label">Sent to your phone</Txt>
++        </Row>
++      </Card>
++
++      <Button
++        label="Track my order"
++        onPress={() => {
++          clear();
++          router.replace({ pathname: '/order/[no]', params: { no: orderNo } });
++        }}
++      />
++      <Button label="Back to shop" variant="ghost" onPress={() => router.replace('/')} />
++    </Screen>
++  );
++}
++
++const styles = StyleSheet.create({
++  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
++  mark: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
++  summary: { gap: 12 },
++});
+diff --git a/src/app/(customer)/payment-verifying.tsx b/src/app/(customer)/payment-verifying.tsx
+new file mode 100644
+index 0000000..bc7e252
+--- /dev/null
++++ b/src/app/(customer)/payment-verifying.tsx
+@@ -0,0 +1,35 @@
++import { useEffect } from 'react';
++import { ActivityIndicator, StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { Screen, Txt, useTokens } from '@/components/ui/kit';
++
++export default function PaymentVerifyingScreen() {
++  const router = useRouter();
++  const t = useTokens();
++
++  // The payment check is simulated for now. The real result comes from the gateway later.
++  useEffect(() => {
++    const timer = setTimeout(() => router.replace('/payment-success'), 2000);
++    return () => clearTimeout(timer);
++  }, [router]);
++
++  return (
++    <Screen>
++      <View style={styles.center}>
++        <ActivityIndicator size="large" color={t.primary} />
++        <Txt variant="h1" style={styles.centerText}>
++          Confirming your payment
++        </Txt>
++        <Txt variant="small" tone="muted" style={styles.centerText}>
++          This usually takes a few seconds. Your order is not placed until the payment is confirmed.
++        </Txt>
++      </View>
++    </Screen>
++  );
++}
++
++const styles = StyleSheet.create({
++  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
++  centerText: { textAlign: 'center' },
++});
+diff --git a/src/app/(customer)/payment.tsx b/src/app/(customer)/payment.tsx
+new file mode 100644
+index 0000000..30563a0
+--- /dev/null
++++ b/src/app/(customer)/payment.tsx
+@@ -0,0 +1,74 @@
++import { useState } from 'react';
++import { Pressable, StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { AppBar, Banner, BottomBar, Button, RadioRow, Row, Screen, Txt } from '@/components/ui/kit';
++import { useCart } from '@/lib/cart';
++import { rs } from '@/lib/format';
++
++type Method = 'esewa' | 'khalti' | 'banking' | 'cod';
++
++const methods: { value: Method; label: string; description: string }[] = [
++  { value: 'esewa', label: 'eSewa wallet', description: 'Pay from your eSewa balance' },
++  { value: 'khalti', label: 'Khalti wallet', description: 'Pay from your Khalti balance' },
++  { value: 'banking', label: 'Mobile banking or QR', description: 'Pay from your bank app' },
++  { value: 'cod', label: 'Cash on delivery', description: 'Pay the rider when you receive the order' },
++];
++
++export default function PaymentScreen() {
++  const router = useRouter();
++  const { total } = useCart();
++  const [method, setMethod] = useState<Method>('esewa');
++
++  const isCash = method === 'cod';
++
++  return (
++    <View style={styles.fill}>
++      <Screen scroll>
++        <AppBar title="Payment" />
++
++        <Txt variant="label">Pay with</Txt>
++        {methods.map((m) => (
++          <RadioRow
++            key={m.value}
++            label={m.label}
++            description={m.description}
++            selected={method === m.value}
++            onPress={() => setMethod(m.value)}
++          />
++        ))}
++
++        <Pressable onPress={() => router.push('/link-wallet')} accessibilityRole="link">
++          <Txt variant="label" tone="primary">
++            Link my eSewa number
++          </Txt>
++        </Pressable>
++
++        <Banner>Your payment is secure. We never see your wallet PIN or bank password.</Banner>
++      </Screen>
++
++      <BottomBar>
++        <Row>
++          <View>
++            <Txt variant="caption" tone="muted">
++              Total
++            </Txt>
++            <Txt variant="h2" tone="primary">
++              {rs(total)}
++            </Txt>
++          </View>
++          <Button
++            label={isCash ? 'Confirm cash' : `Pay ${rs(total)}`}
++            style={styles.pay}
++            onPress={() => (isCash ? router.back() : router.push('/payment-redirect'))}
++          />
++        </Row>
++      </BottomBar>
++    </View>
++  );
++}
++
++const styles = StyleSheet.create({
++  fill: { flex: 1 },
++  pay: { minWidth: 160 },
++});
+diff --git a/src/app/(customer)/product/[id].tsx b/src/app/(customer)/product/[id].tsx
+new file mode 100644
+index 0000000..6a0433e
+--- /dev/null
++++ b/src/app/(customer)/product/[id].tsx
+@@ -0,0 +1,90 @@
++import { useState } from 'react';
++import { StyleSheet, View } from 'react-native';
++import { useLocalSearchParams, useRouter } from 'expo-router';
++
++import { AppBar, Banner, BottomBar, Button, Pill, ProductImage, Screen, Stepper, Txt } from '@/components/ui/kit';
++import { findProduct } from '@/data/mock';
++import { useCart } from '@/lib/cart';
++import { rs } from '@/lib/format';
++
++export default function ProductScreen() {
++  const router = useRouter();
++  const { id = '' } = useLocalSearchParams<{ id: string }>();
++  const product = findProduct(id);
++  const { add } = useCart();
++  const [qty, setQty] = useState(1);
++
++  if (!product) {
++    return (
++      <Screen>
++        <AppBar title="Product" />
++        <Txt variant="body">This product is no longer sold.</Txt>
++      </Screen>
++    );
++  }
++
++  const unavailable = product.licensePending || product.stock <= 0;
++
++  return (
++    <View style={styles.fill}>
++      <Screen scroll>
++        <AppBar title="Product" />
++        <View>
++          <ProductImage source={product.image} height={300} radius={16} />
++          {product.licensePending ? (
++            <View style={styles.badge}>
++              <Pill label="Licence pending" tone="warning" />
++            </View>
++          ) : null}
++        </View>
++
++        <Txt variant="h1">{product.name}</Txt>
++        <Txt variant="small" tone="muted">
++          / {product.unit}
++        </Txt>
++        <Txt variant="h2" tone="primary">
++          {rs(product.price)}
++        </Txt>
++        <Txt variant="small" tone="muted">
++          {product.description}
++        </Txt>
++
++        {product.licensePending ? (
++          <Banner title="Not available yet">
++            Dairy needs a licence before we can deliver it. It becomes available once the licence is approved.
++          </Banner>
++        ) : null}
++
++        {product.stock <= 0 && !product.licensePending ? (
++          <Banner title="Out of stock" tone="warning">
++            We will add it back when the next stock arrives.
++          </Banner>
++        ) : null}
++
++        {unavailable ? null : (
++          <View style={styles.qtyRow}>
++            <Txt variant="label">Quantity</Txt>
++            <Stepper value={qty} min={1} max={product.stock} onChange={setQty} />
++          </View>
++        )}
++      </Screen>
++
++      <BottomBar>
++        <Button
++          label={unavailable ? 'Not available yet' : `Add to cart · ${rs(product.price * qty)}`}
++          disabled={unavailable}
++          onPress={() => {
++            add(product.id, qty);
++            router.back();
++          }}
++        />
++      </BottomBar>
++    </View>
++  );
++}
++
++const styles = StyleSheet.create({
++  fill: { flex: 1 },
++  badge: { position: 'absolute', top: 12, left: 12 },
++  qtyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
++});
+diff --git a/src/app/(staff)/(tabs)/_layout.tsx b/src/app/(staff)/(tabs)/_layout.tsx
+new file mode 100644
+index 0000000..7baa065
+--- /dev/null
++++ b/src/app/(staff)/(tabs)/_layout.tsx
+@@ -0,0 +1,24 @@
++import { Tabs } from 'expo-router/js-tabs';
++
++import { useTokens } from '@/components/ui/kit';
++
++export const unstable_settings = { initialRouteName: 'staff-orders' };
++
++export default function StaffTabs() {
++  const t = useTokens();
++
++  return (
++    <Tabs
++      screenOptions={{
++        headerShown: false,
++        tabBarActiveTintColor: t.primary,
++        tabBarInactiveTintColor: t.textSecondary,
++        tabBarStyle: { backgroundColor: t.backgroundElement, borderTopColor: t.border, height: 72, paddingBottom: 12 },
++        tabBarLabelStyle: { fontSize: 12 },
++      }}>
++      <Tabs.Screen name="staff-orders" options={{ title: 'Orders' }} />
++      <Tabs.Screen name="stock" options={{ title: 'Stock' }} />
++      <Tabs.Screen name="deliveries" options={{ title: 'Deliveries' }} />
++    </Tabs>
++  );
++}
+diff --git a/src/app/(staff)/(tabs)/deliveries.tsx b/src/app/(staff)/(tabs)/deliveries.tsx
+new file mode 100644
+index 0000000..074996f
+--- /dev/null
++++ b/src/app/(staff)/(tabs)/deliveries.tsx
+@@ -0,0 +1,62 @@
++import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
++import { deliveries } from '@/data/mock';
++import { groupDigits, rs } from '@/lib/format';
++import { useSession } from '@/lib/session';
++
++// Today's rider list. The design has two versions of this list (Deliveries and Rider assigned);
++// this build uses one list for both, with the rider's order detail behind each card.
++export default function DeliveriesScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const { signOut } = useSession();
++
++  const toCollect = deliveries.reduce((sum, d) => sum + d.amount, 0);
++
++  return (
++    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
++      <Row>
++        <Txt variant="h1">Deliveries</Txt>
++        <Button label="Sign out" variant="danger" style={styles.signOut} onPress={signOut} />
++      </Row>
++      <Txt variant="small" tone="muted">
++        {deliveries.length} orders · Rs. {groupDigits(toCollect)} to collect
++      </Txt>
++
++      {deliveries.map((delivery) => (
++        <Pressable
++          key={delivery.no}
++          accessibilityRole="button"
++          onPress={() => router.push({ pathname: '/delivery/[no]', params: { no: delivery.no } })}>
++          <Card style={styles.card}>
++            <Row>
++              <Txt variant="label">{delivery.no}</Txt>
++              <Pill
++                label={delivery.status}
++                tone={delivery.status === 'On the way' ? 'primary' : 'neutral'}
++              />
++            </Row>
++            <Txt variant="small">{delivery.ward}</Txt>
++            <Row>
++              <Txt variant="small" tone="muted">
++                {delivery.paidOnline ? `Paid online ${rs(delivery.amount)}` : `Cash to collect ${rs(delivery.amount)}`}
++              </Txt>
++              <Txt variant="caption" tone="muted">
++                Ordered {delivery.time}
++              </Txt>
++            </Row>
++          </Card>
++        </Pressable>
++      ))}
++      <View />
++    </ScrollView>
++  );
++}
++
++const styles = StyleSheet.create({
++  content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
++  signOut: { minHeight: 36, paddingHorizontal: 8, borderWidth: 0 },
++  card: { gap: 6 },
++});
+diff --git a/src/app/(staff)/(tabs)/staff-orders.tsx b/src/app/(staff)/(tabs)/staff-orders.tsx
+new file mode 100644
+index 0000000..39fa4d2
+--- /dev/null
++++ b/src/app/(staff)/(tabs)/staff-orders.tsx
+@@ -0,0 +1,83 @@
++import { useState } from 'react';
++import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { Button, Card, Row, Txt, useTokens } from '@/components/ui/kit';
++import { staffOrders } from '@/data/mock';
++import { useSession } from '@/lib/session';
++
++// The packing queue. Tabs follow the design: New, Packed and Out (out for delivery).
++type Tab = 'New' | 'Packed' | 'Out';
++
++export default function StaffOrdersScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const { signOut } = useSession();
++  const [tab, setTab] = useState<Tab>('New');
++
++  const counts: Record<Tab, number> = {
++    New: staffOrders.filter((o) => o.status === 'New').length,
++    Packed: staffOrders.filter((o) => o.status === 'Packed').length,
++    Out: 0,
++  };
++  const list = staffOrders.filter((o) => (tab === 'New' ? o.status === 'New' : tab === 'Packed' ? o.status === 'Packed' : false));
++
++  return (
++    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
++      <Row>
++        <Txt variant="h1">Orders</Txt>
++        <Button label="Sign out" variant="danger" style={styles.signOut} onPress={signOut} />
++      </Row>
++
++      <View style={[styles.tabs, { borderBottomColor: t.border }]}>
++        {(['New', 'Packed', 'Out'] as Tab[]).map((name) => {
++          const active = name === tab;
++          return (
++            <Pressable key={name} onPress={() => setTab(name)} style={styles.tab} accessibilityRole="tab">
++              <Txt variant="label" tone={active ? 'primary' : 'muted'}>
++                {name} ({counts[name]})
++              </Txt>
++              <View style={[styles.underline, { backgroundColor: active ? t.primary : 'transparent' }]} />
++            </Pressable>
++          );
++        })}
++      </View>
++
++      {list.length === 0 ? (
++        <Txt variant="small" tone="muted">
++          No orders here right now.
++        </Txt>
++      ) : null}
++
++      {list.map((order) => (
++        <Card key={order.no} style={styles.card}>
++          <Row>
++            <Txt variant="label">{order.no}</Txt>
++            <Txt variant="caption" tone="muted">
++              {order.time}
++            </Txt>
++          </Row>
++          <Txt variant="small" tone="muted">
++            {order.items} items · Rs. {order.total}
++          </Txt>
++          <Txt variant="small">{order.ward}</Txt>
++          <Button
++            label="Start packing"
++            style={styles.action}
++            onPress={() => router.push({ pathname: '/pack/[no]', params: { no: order.no } })}
++          />
++        </Card>
++      ))}
++    </ScrollView>
++  );
++}
++
++const styles = StyleSheet.create({
++  content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
++  signOut: { minHeight: 36, paddingHorizontal: 8, borderWidth: 0 },
++  tabs: { flexDirection: 'row', borderBottomWidth: 1 },
++  tab: { flex: 1, alignItems: 'center', paddingVertical: 10, gap: 8 },
++  underline: { height: 2, width: '100%' },
++  card: { gap: 6 },
++  action: { minHeight: 40, marginTop: 6 },
++});
+diff --git a/src/app/(staff)/(tabs)/stock.tsx b/src/app/(staff)/(tabs)/stock.tsx
+new file mode 100644
+index 0000000..668e43c
+--- /dev/null
++++ b/src/app/(staff)/(tabs)/stock.tsx
+@@ -0,0 +1,49 @@
++import { ScrollView, StyleSheet, View } from 'react-native';
++import { useRouter } from 'expo-router';
++
++import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
++import { products } from '@/data/mock';
++import { useSession } from '@/lib/session';
++import { rs } from '@/lib/format';
++
++export default function StaffStockScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const { signOut } = useSession();
++
++  return (
++    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
++      <Row>
++        <Txt variant="h1">Stock</Txt>
++        <Button label="Sign out" variant="danger" style={styles.signOut} onPress={signOut} />
++      </Row>
++
++      {products.map((product) => (
++        <Card key={product.id}>
++          <Row>
++            <View style={styles.info}>
++              <Txt variant="label">{product.name}</Txt>
++              <Txt variant="caption" tone="muted">
++                {product.stock} left · {rs(product.price)}
++              </Txt>
++            </View>
++            {product.stock <= 3 ? <Pill label="Low" tone="warning" /> : null}
++            <Button
++              label="Adjust"
++              variant="secondary"
++              style={styles.adjust}
++              onPress={() => router.push({ pathname: '/stock/[id]', params: { id: product.id } })}
++            />
++          </Row>
++        </Card>
++      ))}
++    </ScrollView>
++  );
++}
++
++const styles = StyleSheet.create({
++  content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
++  signOut: { minHeight: 36, paddingHorizontal: 8, borderWidth: 0 },
++  info: { flex: 1, gap: 2 },
++  adjust: { minHeight: 36, paddingHorizontal: 12 },
++});
+diff --git a/src/app/(staff)/_layout.tsx b/src/app/(staff)/_layout.tsx
+index fad9903..45597ca 100644
+--- a/src/app/(staff)/_layout.tsx
++++ b/src/app/(staff)/_layout.tsx
+@@ -1,35 +1,8 @@
+-import { Tabs } from 'expo-router/js-tabs';
+-import { Pressable, Text } from 'react-native';
++import { Stack } from 'expo-router';
+ 
+-import { useTheme } from '@/hooks/use-theme';
+-import { useSession } from '@/lib/session';
+-
+-function SignOutButton() {
+-  const theme = useTheme();
+-  const { signOut } = useSession();
+-  return (
+-    <Pressable onPress={signOut} style={{ marginRight: 16 }}>
+-      <Text style={{ color: theme.danger, fontSize: 15, fontWeight: '600' }}>Sign out</Text>
+-    </Pressable>
+-  );
+-}
++export const unstable_settings = { initialRouteName: '(tabs)' };
+ 
++// Staff side: packing orders, stock and deliveries. Shows the same header on every tab.
+ export default function StaffLayout() {
+-  const theme = useTheme();
+-
+-  return (
+-    <Tabs
+-      screenOptions={{
+-        headerStyle: { backgroundColor: theme.backgroundElement },
+-        headerTitleStyle: { color: theme.text },
+-        headerRight: () => <SignOutButton />,
+-        tabBarActiveTintColor: theme.primary,
+-        tabBarInactiveTintColor: theme.textSecondary,
+-        tabBarStyle: { backgroundColor: theme.backgroundElement, borderTopColor: theme.border },
+-      }}>
+-      <Tabs.Screen name="orders" options={{ title: 'Orders' }} />
+-      <Tabs.Screen name="stock" options={{ title: 'Stock' }} />
+-      <Tabs.Screen name="deliveries" options={{ title: 'Deliveries' }} />
+-    </Tabs>
+-  );
++  return <Stack screenOptions={{ headerShown: false }} />;
+ }
+diff --git a/src/app/(staff)/deliveries.tsx b/src/app/(staff)/deliveries.tsx
+deleted file mode 100644
+index 0d875cb..0000000
+--- a/src/app/(staff)/deliveries.tsx
++++ /dev/null
+@@ -1,51 +0,0 @@
+-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+-import { SafeAreaView } from 'react-native-safe-area-context';
+-
+-import { CURRENCY } from '@/constants/store';
+-import { orders } from '@/data/mock';
+-import { useTheme } from '@/hooks/use-theme';
+-
+-// Shown only to staff with delivery permission. Sample rule for now:
+-// every staff member sees this tab until the permission is added to the database.
+-export default function StaffDeliveriesScreen() {
+-  const theme = useTheme();
+-  const today = orders.filter((o) => o.status === 'Out for delivery' || o.status === 'Packed');
+-
+-  return (
+-    <SafeAreaView edges={['bottom']} style={[styles.container, { backgroundColor: theme.background }]}>
+-      {today.length === 0 ? (
+-        <Text style={[styles.empty, { color: theme.textSecondary }]}>No deliveries waiting.</Text>
+-      ) : (
+-        <ScrollView contentContainerStyle={styles.list}>
+-          {today.map((order) => (
+-            <View
+-              key={order.no}
+-              style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+-              <View style={styles.row}>
+-                <Text style={[styles.orderNo, { color: theme.text }]}>{order.no}</Text>
+-                <Text style={[styles.status, { color: theme.accent }]}>{order.status}</Text>
+-              </View>
+-              <Text style={[styles.customer, { color: theme.text }]}>{order.customer}</Text>
+-              <Text style={[styles.meta, { color: theme.textSecondary }]}>{order.address}</Text>
+-              <Text style={[styles.meta, { color: theme.textSecondary }]}>
+-                Collect {CURRENCY} {order.total.toLocaleString('en-US')} in cash
+-              </Text>
+-            </View>
+-          ))}
+-        </ScrollView>
+-      )}
+-    </SafeAreaView>
+-  );
+-}
+-
+-const styles = StyleSheet.create({
+-  container: { flex: 1 },
+-  list: { padding: 16, gap: 12 },
+-  empty: { textAlign: 'center', marginTop: 40, fontSize: 15 },
+-  card: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 6 },
+-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+-  orderNo: { fontSize: 15, fontWeight: '700' },
+-  status: { fontSize: 13, fontWeight: '700' },
+-  customer: { fontSize: 16, fontWeight: '600' },
+-  meta: { fontSize: 13, lineHeight: 18 },
+-});
+diff --git a/src/app/(staff)/delivery/[no].tsx b/src/app/(staff)/delivery/[no].tsx
+new file mode 100644
+index 0000000..f40eb9d
+--- /dev/null
++++ b/src/app/(staff)/delivery/[no].tsx
+@@ -0,0 +1,104 @@
++import { useState } from 'react';
++import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
++import { useLocalSearchParams, useRouter } from 'expo-router';
++
++import { AppBar, BottomBar, Button, Card, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
++import { deliveries } from '@/data/mock';
++import { rs } from '@/lib/format';
++
++const reasons = ['Customer not answering', 'Wrong address', 'Customer refused', 'Shop closed'];
++
++export default function DeliveryDetailScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const { no = '' } = useLocalSearchParams<{ no: string }>();
++  const delivery = deliveries.find((d) => d.no === no) ?? deliveries[0];
++  const [failOpen, setFailOpen] = useState(false);
++  const [reason, setReason] = useState(reasons[0]);
++
++  return (
++    <View style={styles.fill}>
++      <Screen scroll>
++        <AppBar title={delivery.no} />
++
++        <Card style={styles.gap}>
++          <Row>
++            <View style={styles.grow}>
++              <Txt variant="label">{delivery.customer}</Txt>
++              <Txt variant="small" tone="muted">
++                {delivery.phone}
++              </Txt>
++            </View>
++            <Button
++              label="Call"
++              variant="secondary"
++              style={styles.call}
++              onPress={() => Linking.openURL(`tel:${delivery.phone.replace(/\s/g, '')}`)}
++            />
++          </Row>
++          <Txt variant="small">{delivery.ward}</Txt>
++        </Card>
++
++        <View style={[styles.map, { backgroundColor: t.backgroundSelected, borderColor: t.border }]}>
++          <Txt variant="caption" tone="muted">
++            Map preview
++          </Txt>
++        </View>
++
++        <Row>
++          <Txt variant="small" tone="muted">
++            {delivery.items} items
++          </Txt>
++          <Txt variant="small" tone="muted">
++            {delivery.paidOnline ? 'Paid online' : 'Cash on delivery'}
++          </Txt>
++        </Row>
++
++        <Card>
++          <Txt variant="caption" tone="muted">
++            Note
++          </Txt>
++          <Txt variant="small">{delivery.note}</Txt>
++        </Card>
++      </Screen>
++
++      <BottomBar>
++        <Row>
++          <Txt variant="label">
++            {delivery.paidOnline ? 'Paid online, no cash' : `Cash to collect ${rs(delivery.amount)}`}
++          </Txt>
++        </Row>
++        <Button label="Mark delivered" onPress={() => router.back()} />
++        <Button label="Couldn't deliver" variant="danger" onPress={() => setFailOpen(true)} />
++      </BottomBar>
++
++      <Modal visible={failOpen} transparent animationType="slide" onRequestClose={() => setFailOpen(false)}>
++        <Pressable style={styles.scrim} onPress={() => setFailOpen(false)} />
++        <View style={[styles.sheet, { backgroundColor: t.backgroundElement }]}>
++          <Txt variant="h2">Why couldn't you deliver?</Txt>
++          {reasons.map((item) => (
++            <RadioRow key={item} label={item} selected={reason === item} onPress={() => setReason(item)} />
++          ))}
++          <Button
++            label="Confirm"
++            onPress={() => {
++              setFailOpen(false);
++              router.back();
++            }}
++          />
++          <Button label="Cancel" variant="ghost" onPress={() => setFailOpen(false)} />
++        </View>
++      </Modal>
++    </View>
++  );
++}
++
++const styles = StyleSheet.create({
++  fill: { flex: 1 },
++  gap: { gap: 8 },
++  grow: { flex: 1 },
++  call: { minHeight: 40, paddingHorizontal: 16 },
++  map: { height: 120, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
++  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
++  sheet: { padding: 16, paddingBottom: 32, gap: 12, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
++});
+diff --git a/src/app/(staff)/orders.tsx b/src/app/(staff)/orders.tsx
+deleted file mode 100644
+index 91cd94b..0000000
+--- a/src/app/(staff)/orders.tsx
++++ /dev/null
+@@ -1,67 +0,0 @@
+-import { useState } from 'react';
+-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+-import { SafeAreaView } from 'react-native-safe-area-context';
+-
+-import { CURRENCY } from '@/constants/store';
+-import { orders as sampleOrders, type Order, type OrderStatus } from '@/data/mock';
+-import { useTheme } from '@/hooks/use-theme';
+-
+-// The next step for each status, shown as the action button.
+-const nextAction: Partial<Record<OrderStatus, { label: string; next: OrderStatus }>> = {
+-  New: { label: 'Start packing', next: 'Packed' },
+-  Packed: { label: 'Send out for delivery', next: 'Out for delivery' },
+-  'Out for delivery': { label: 'Mark delivered', next: 'Delivered' },
+-};
+-
+-export default function StaffOrdersScreen() {
+-  const theme = useTheme();
+-  const [orders, setOrders] = useState<Order[]>(sampleOrders);
+-
+-  const advance = (no: string, next: OrderStatus) =>
+-    setOrders((current) => current.map((o) => (o.no === no ? { ...o, status: next } : o)));
+-
+-  return (
+-    <SafeAreaView edges={['bottom']} style={[styles.container, { backgroundColor: theme.background }]}>
+-      <ScrollView contentContainerStyle={styles.list}>
+-        {orders.map((order) => {
+-          const action = nextAction[order.status];
+-          return (
+-            <View
+-              key={order.no}
+-              style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+-              <View style={styles.row}>
+-                <Text style={[styles.orderNo, { color: theme.text }]}>{order.no}</Text>
+-                <Text style={[styles.status, { color: theme.primary }]}>{order.status}</Text>
+-              </View>
+-              <Text style={[styles.customer, { color: theme.text }]}>{order.customer}</Text>
+-              <Text style={[styles.meta, { color: theme.textSecondary }]}>
+-                {order.address} · {order.items} items · {CURRENCY} {order.total.toLocaleString('en-US')}
+-              </Text>
+-              {action && (
+-                <Pressable
+-                  onPress={() => advance(order.no, action.next)}
+-                  style={({ pressed }) => [styles.button, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
+-                  <Text style={[styles.buttonText, { color: theme.onPrimary }]}>{action.label}</Text>
+-                </Pressable>
+-              )}
+-            </View>
+-          );
+-        })}
+-      </ScrollView>
+-    </SafeAreaView>
+-  );
+-}
+-
+-const styles = StyleSheet.create({
+-  container: { flex: 1 },
+-  list: { padding: 16, gap: 12 },
+-  card: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 6 },
+-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+-  orderNo: { fontSize: 15, fontWeight: '700' },
+-  status: { fontSize: 13, fontWeight: '700' },
+-  customer: { fontSize: 16, fontWeight: '600' },
+-  meta: { fontSize: 13, lineHeight: 18 },
+-  button: { borderRadius: 8, paddingVertical: 11, alignItems: 'center', marginTop: 6 },
+-  buttonText: { fontSize: 15, fontWeight: '700' },
+-  pressed: { opacity: 0.8 },
+-});
+diff --git a/src/app/(staff)/pack/[no].tsx b/src/app/(staff)/pack/[no].tsx
+new file mode 100644
+index 0000000..7907035
+--- /dev/null
++++ b/src/app/(staff)/pack/[no].tsx
+@@ -0,0 +1,87 @@
++import { useState } from 'react';
++import { Pressable, StyleSheet, View } from 'react-native';
++import { useLocalSearchParams, useRouter } from 'expo-router';
++
++import { AppBar, BottomBar, Button, Card, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
++
++// The checklist for one order. The items come from the order later; this is the design's sample order.
++const items = [
++  { id: 'i1', name: 'Fresh tomatoes', qty: '1 kg' },
++  { id: 'i2', name: 'Potatoes', qty: '1 kg' },
++  { id: 'i3', name: 'Full cream milk 1 L', qty: '2 pouches' },
++  { id: 'i4', name: 'Rice 5 kg', qty: '1 bag' },
++];
++
++export default function PackOrderScreen() {
++  const router = useRouter();
++  const t = useTokens();
++  const { no = '' } = useLocalSearchParams<{ no: string }>();
++  const [ticked, setTicked] = useState<string[]>([]);
++
++  const allPacked = ticked.length === items.length;
++  const toggle = (id: string) =>
++    setTicked((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
++
++  return (
++    <View style={styles.fill}>
++      <Screen scroll>
++        <AppBar title={no} />
++
++        <Txt variant="small" tone="muted">
++          Tick each item as you pack it
++        </Txt>
++
++        <Card style={styles.list}>
++          {items.map((item, index) => {
++            const done = ticked.includes(item.id);
++            return (
++              <Pressable
++                key={item.id}
++                accessibilityRole="checkbox"
++                accessibilityState={{ checked: done }}
++                onPress={() => toggle(item.id)}
++                style={[
++                  styles.item,
++                  index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border } : null,
++                ]}>
++                <View
++                  style={[
++                    styles.box,
++                    { borderColor: done ? t.primary : t.textSecondary, backgroundColor: done ? t.primary : 'transparent' },
++                  ]}>
++                  {done ? <Txt variant="label" tone="onPrimary">✓</Txt> : null}
++                </View>
++                <View style={styles.itemText}>
++                  <Txt variant="label">{item.name}</Txt>
++                  <Txt variant="caption" tone="muted">
++                    {item.qty}
++                  </Txt>
++                </View>
++              </Pressable>
++            );
++          })}
++        </Card>
++
++        <Button label="Report a missing item" variant="ghost" />
++      </Screen>
++
++      <BottomBar>
++        <Row>
++          <Txt variant="small" tone="muted">
++            {ticked.length} of {items.length} packed
++          </Txt>
++          <Button label="Mark packed" disabled={!allPacked} style={styles.mark} onPress={() => router.back()} />
++        </Row>
++      </BottomBar>
++    </View>
++  );
++}
++
++const styles = StyleSheet.create({
++  fill: { flex: 1 },
++  list: { padding: 0, gap: 0 },
++  item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
++  box: { width: 24, height: 24, borderWidth: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
++  itemText: { flex: 1, gap: 2 },
++  mark: { minWidth: 160 },
++});
+diff --git a/src/app/(staff)/stock.tsx b/src/app/(staff)/stock.tsx
+deleted file mode 100644
+index 10e4a37..0000000
+--- a/src/app/(staff)/stock.tsx
++++ /dev/null
+@@ -1,51 +0,0 @@
+-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+-import { SafeAreaView } from 'react-native-safe-area-context';
+-
+-import { products } from '@/data/mock';
+-import { useTheme } from '@/hooks/use-theme';
+-
+-export default function StaffStockScreen() {
+-  const theme = useTheme();
+-
+-  return (
+-    <SafeAreaView edges={['bottom']} style={[styles.container, { backgroundColor: theme.background }]}>
+-      <ScrollView contentContainerStyle={styles.list}>
+-        {products.map((product) => {
+-          const low = product.stock > 0 && product.stock <= 12;
+-          const out = product.stock === 0;
+-          return (
+-            <View
+-              key={product.id}
+-              style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+-              <Image source={product.image} style={styles.thumb} resizeMode="cover" />
+-              <View style={styles.text}>
+-                <Text style={[styles.name, { color: theme.text }]}>{product.name}</Text>
+-                <Text style={[styles.unit, { color: theme.textSecondary }]}>{product.unit}</Text>
+-              </View>
+-              <View style={styles.count}>
+-                <Text style={[styles.stock, { color: out ? theme.danger : low ? theme.accent : theme.text }]}>
+-                  {product.stock}
+-                </Text>
+-                <Text style={[styles.unit, { color: theme.textSecondary }]}>
+-                  {out ? 'Out' : low ? 'Low' : 'In stock'}
+-                </Text>
+-              </View>
+-            </View>
+-          );
+-        })}
+-      </ScrollView>
+-    </SafeAreaView>
+-  );
+-}
+-
+-const styles = StyleSheet.create({
+-  container: { flex: 1 },
+-  list: { padding: 16, gap: 10 },
+-  card: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 14, padding: 10, gap: 12 },
+-  thumb: { width: 52, height: 52, borderRadius: 10 },
+-  text: { flex: 1, minWidth: 0 },
+-  name: { fontSize: 15, fontWeight: '600' },
+-  unit: { fontSize: 13, marginTop: 2 },
+-  count: { alignItems: 'flex-end' },
+-  stock: { fontSize: 20, fontWeight: '700' },
+-});
+diff --git a/src/app/(staff)/stock/[id].tsx b/src/app/(staff)/stock/[id].tsx
+new file mode 100644
+index 0000000..1347f5c
+--- /dev/null
++++ b/src/app/(staff)/stock/[id].tsx
+@@ -0,0 +1,56 @@
++import { useState } from 'react';
++import { StyleSheet, View } from 'react-native';
++import { useLocalSearchParams, useRouter } from 'expo-router';
++
++import { AppBar, BottomBar, Button, Card, Field, Row, Screen, Stepper, Txt } from '@/components/ui/kit';
++import { findProduct } from '@/data/mock';
++import { rs } from '@/lib/format';
++
++export default function AdjustStockScreen() {
++  const router = useRouter();
++  const { id = '' } = useLocalSearchParams<{ id: string }>();
++  const product = findProduct(id);
++  const [count, setCount] = useState(product?.stock ?? 0);
++  const [reason, setReason] = useState('Received new stock');
++  const [note, setNote] = useState('Counted at closing');
++
++  if (!product) {
++    return (
++      <Screen>
++        <AppBar title="Adjust stock" />
++        <Txt variant="body">This product was not found.</Txt>
++      </Screen>
++    );
++  }
++
++  return (
++    <View style={styles.fill}>
++      <Screen scroll>
++        <AppBar title="Adjust stock" />
++
++        <Card>
++          <Txt variant="label">{product.name}</Txt>
++          <Txt variant="small" tone="muted">
++            {product.stock} left · {rs(product.price)}
++          </Txt>
++        </Card>
++
++        <Row>
++          <Txt variant="label">Stock count</Txt>
++          <Stepper value={count} onChange={setCount} />
++        </Row>
++
++        <Field label="Reason" value={reason} onChangeText={setReason} />
++        <Field label="Note (optional)" value={note} onChangeText={setNote} />
++      </Screen>
++
++      <BottomBar>
++        <Button label="Save stock" onPress={() => router.back()} />
++      </BottomBar>
++    </View>
++  );
++}
++
++const styles = StyleSheet.create({
++  fill: { flex: 1 },
++});
+diff --git a/src/app/_layout.tsx b/src/app/_layout.tsx
+index f2694d0..b5d2a6c 100644
+--- a/src/app/_layout.tsx
++++ b/src/app/_layout.tsx
+@@ -1,4 +1,6 @@
++import { useEffect } from 'react';
+ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
++import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
+ import * as SplashScreen from 'expo-splash-screen';
+ import { useColorScheme } from 'react-native';
+ 
+@@ -10,6 +12,15 @@ SplashScreen.preventAutoHideAsync();
+ 
+ export default function RootLayout() {
+   const colorScheme = useColorScheme();
++  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
++
++  useEffect(() => {
++    if (fontsLoaded) SplashScreen.hideAsync();
++  }, [fontsLoaded]);
++
++  // Keep the splash up until Inter is ready, so no screen renders in a fallback font.
++  if (!fontsLoaded) return null;
++
+   return (
+     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+       <SessionProvider>
+diff --git a/src/components/external-link.tsx b/src/components/external-link.tsx
+deleted file mode 100644
+index 883e515..0000000
+--- a/src/components/external-link.tsx
++++ /dev/null
+@@ -1,25 +0,0 @@
+-import { Href, Link } from 'expo-router';
+-import { openBrowserAsync, WebBrowserPresentationStyle } from 'expo-web-browser';
+-import { type ComponentProps } from 'react';
+-
+-type Props = Omit<ComponentProps<typeof Link>, 'href'> & { href: Href & string };
+-
+-export function ExternalLink({ href, ...rest }: Props) {
+-  return (
+-    <Link
+-      target="_blank"
+-      {...rest}
+-      href={href}
+-      onPress={async (event) => {
+-        if (process.env.EXPO_OS !== 'web') {
+-          // Prevent the default behavior of linking to the default browser on native.
+-          event.preventDefault();
+-          // Open the link in an in-app browser.
+-          await openBrowserAsync(href, {
+-            presentationStyle: WebBrowserPresentationStyle.AUTOMATIC,
+-          });
+-        }
+-      }}
+-    />
+-  );
+-}
+diff --git a/src/components/product-card.tsx b/src/components/product-card.tsx
+new file mode 100644
+index 0000000..ae659be
+--- /dev/null
++++ b/src/components/product-card.tsx
+@@ -0,0 +1,65 @@
++// Product tile used in the home grid.
++import { Pressable, StyleSheet, View } from 'react-native';
++
++import type { Product } from '@/data/mock';
++import { rs } from '@/lib/format';
++
++import { Button, ProductImage, Txt, Pill, useTokens } from '@/components/ui/kit';
++
++export function ProductCard({
++  product,
++  inCart,
++  onOpen,
++  onAdd,
++}: {
++  product: Product;
++  inCart: number;
++  onOpen: () => void;
++  onAdd: () => void;
++}) {
++  const t = useTokens();
++  const soldOut = product.stock <= 0;
++  const unavailable = soldOut || product.licensePending;
++  return (
++    <Pressable
++      accessibilityRole="button"
++      accessibilityLabel={product.name}
++      onPress={onOpen}
++      style={[styles.card, { backgroundColor: t.backgroundElement, borderColor: t.border }]}>
++      <ProductImage source={product.image} />
++      <Txt variant="label" numberOfLines={1}>
++        {product.name}
++      </Txt>
++      <Txt variant="caption" tone="muted">
++        {rs(product.price)} / {product.unit}
++      </Txt>
++      <View style={styles.footer}>
++        {product.licensePending ? (
++          <Pill label="Licence pending" tone="warning" />
++        ) : soldOut ? (
++          <Pill label="Out of stock" tone="danger" />
++        ) : inCart > 0 ? (
++          <Txt variant="caption" tone="primary">
++            {inCart} in cart
++          </Txt>
++        ) : (
++          <View />
++        )}
++        {unavailable ? null : (
++          <Button
++            label="+"
++            variant="primary"
++            style={styles.addButton}
++            onPress={onAdd}
++          />
++        )}
++      </View>
++    </Pressable>
++  );
++}
++
++const styles = StyleSheet.create({
++  card: { flex: 1, borderWidth: 1, borderRadius: 12, padding: 10, gap: 6 },
++  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
++  addButton: { minHeight: 32, width: 32, height: 32, borderRadius: 16, paddingHorizontal: 0 },
++});
+diff --git a/src/components/themed-text.tsx b/src/components/themed-text.tsx
+deleted file mode 100644
+index 538510e..0000000
+--- a/src/components/themed-text.tsx
++++ /dev/null
+@@ -1,57 +0,0 @@
+-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+-
+-import { Fonts, ThemeColor } from '@/constants/theme';
+-import { useTheme } from '@/hooks/use-theme';
+-
+-export type ThemedTextProps = TextProps & {
+-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+-  themeColor?: ThemeColor;
+-};
+-
+-export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
+-  const theme = useTheme();
+-
+-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+-}
+-
+-const styles = StyleSheet.create({
+-  small: {
+-    fontSize: 14,
+-    lineHeight: 20,
+-    fontWeight: 500,
+-  },
+-  smallBold: {
+-    fontSize: 14,
+-    lineHeight: 20,
+-    fontWeight: 700,
+-  },
+-  default: {
+-    fontSize: 16,
+-    lineHeight: 24,
+-    fontWeight: 500,
+-  },
+-  title: {
+-    fontSize: 48,
+-    fontWeight: 600,
+-    lineHeight: 52,
+-  },
+-  subtitle: {
+-    fontSize: 32,
+-    lineHeight: 44,
+-    fontWeight: 600,
+-  },
+-  link: {
+-    lineHeight: 30,
+-    fontSize: 14,
+-  },
+-  linkPrimary: {
+-    lineHeight: 30,
+-    fontSize: 14,
+-    color: '#3c87f7',
+-  },
+-  code: {
+-    fontFamily: Fonts.mono,
+-    fontWeight: Platform.select({ android: 700 }) ?? 500,
+-    fontSize: 12,
+-  },
+-});
+diff --git a/src/components/themed-view.tsx b/src/components/themed-view.tsx
+deleted file mode 100644
+index c710df9..0000000
+--- a/src/components/themed-view.tsx
++++ /dev/null
+@@ -1,16 +0,0 @@
+-import { View, type ViewProps } from 'react-native';
+-
+-import { ThemeColor } from '@/constants/theme';
+-import { useTheme } from '@/hooks/use-theme';
+-
+-export type ThemedViewProps = ViewProps & {
+-  lightColor?: string;
+-  darkColor?: string;
+-  type?: ThemeColor;
+-};
+-
+-export function ThemedView({ style, lightColor, darkColor, type, ...otherProps }: ThemedViewProps) {
+-  const theme = useTheme();
+-
+-  return <View style={[{ backgroundColor: theme[type ?? 'background'] }, style]} {...otherProps} />;
+-}
+diff --git a/src/components/ui/collapsible.tsx b/src/components/ui/collapsible.tsx
+deleted file mode 100644
+index d0d745b..0000000
+--- a/src/components/ui/collapsible.tsx
++++ /dev/null
+@@ -1,65 +0,0 @@
+-import { SymbolView } from 'expo-symbols';
+-import { PropsWithChildren, useState } from 'react';
+-import { Pressable, StyleSheet } from 'react-native';
+-import Animated, { FadeIn } from 'react-native-reanimated';
+-
+-import { ThemedText } from '@/components/themed-text';
+-import { ThemedView } from '@/components/themed-view';
+-import { Spacing } from '@/constants/theme';
+-import { useTheme } from '@/hooks/use-theme';
+-
+-export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
+-  const [isOpen, setIsOpen] = useState(false);
+-  const theme = useTheme();
+-
+-  return (
+-    <ThemedView>
+-      <Pressable
+-        style={({ pressed }) => [styles.heading, pressed && styles.pressedHeading]}
+-        onPress={() => setIsOpen((value) => !value)}>
+-        <ThemedView type="backgroundElement" style={styles.button}>
+-          <SymbolView
+-            name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+-            size={14}
+-            weight="bold"
+-            tintColor={theme.text}
+-            style={{ transform: [{ rotate: isOpen ? '-90deg' : '90deg' }] }}
+-          />
+-        </ThemedView>
+-
+-        <ThemedText type="small">{title}</ThemedText>
+-      </Pressable>
+-      {isOpen && (
+-        <Animated.View entering={FadeIn.duration(200)}>
+-          <ThemedView type="backgroundElement" style={styles.content}>
+-            {children}
+-          </ThemedView>
+-        </Animated.View>
+-      )}
+-    </ThemedView>
+-  );
+-}
+-
+-const styles = StyleSheet.create({
+-  heading: {
+-    flexDirection: 'row',
+-    alignItems: 'center',
+-    gap: Spacing.two,
+-  },
+-  pressedHeading: {
+-    opacity: 0.7,
+-  },
+-  button: {
+-    width: Spacing.four,
+-    height: Spacing.four,
+-    borderRadius: 12,
+-    justifyContent: 'center',
+-    alignItems: 'center',
+-  },
+-  content: {
+-    marginTop: Spacing.three,
+-    borderRadius: Spacing.three,
+-    marginLeft: Spacing.four,
+-    padding: Spacing.four,
+-  },
+-});
+diff --git a/src/components/ui/kit.tsx b/src/components/ui/kit.tsx
+new file mode 100644
+index 0000000..ba192eb
+--- /dev/null
++++ b/src/components/ui/kit.tsx
+@@ -0,0 +1,540 @@
++// Shared building blocks for every screen. Colours, type and spacing come from the Figma tokens.
++import type { PropsWithChildren, ReactNode } from 'react';
++import {
++  Image,
++  Pressable,
++  ScrollView,
++  StyleSheet,
++  Text,
++  TextInput,
++  View,
++  useColorScheme,
++  type ImageSourcePropType,
++  type StyleProp,
++  type TextInputProps,
++  type TextProps,
++  type TextStyle,
++  type ViewStyle,
++} from 'react-native';
++import { useRouter } from 'expo-router';
++import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
++
++import { Colors, Font } from '@/constants/theme';
++
++export type Tokens = { [K in keyof typeof Colors.light]: string };
++
++export function useTokens(): Tokens {
++  const scheme = useColorScheme();
++  return Colors[scheme === 'dark' ? 'dark' : 'light'];
++}
++
++// Type scale from the Figma text styles.
++export const typeScale = {
++  h1: { fontFamily: Font.semi, fontSize: 24, lineHeight: 32 },
++  h2: { fontFamily: Font.semi, fontSize: 20, lineHeight: 28 },
++  body: { fontFamily: Font.regular, fontSize: 16, lineHeight: 24 },
++  small: { fontFamily: Font.regular, fontSize: 14, lineHeight: 20 },
++  label: { fontFamily: Font.semi, fontSize: 14, lineHeight: 20 },
++  caption: { fontFamily: Font.regular, fontSize: 12, lineHeight: 16 },
++} satisfies Record<string, TextStyle>;
++
++export type Tone = 'text' | 'muted' | 'primary' | 'danger' | 'success' | 'onPrimary';
++
++type TxtProps = TextProps & { variant?: keyof typeof typeScale; tone?: Tone };
++
++export function Txt({ variant = 'body', tone = 'text', style, ...rest }: TxtProps) {
++  const t = useTokens();
++  const toneColor: Record<Tone, string> = {
++    text: t.text,
++    muted: t.textSecondary,
++    primary: t.primary,
++    danger: t.danger,
++    success: t.success,
++    onPrimary: t.onPrimary,
++  };
++  return <Text {...rest} style={[typeScale[variant], { color: toneColor[tone] }, style]} />;
++}
++
++// Full screen wrapper. Pass scroll for long forms and lists.
++export function Screen({ children, scroll = false }: PropsWithChildren<{ scroll?: boolean }>) {
++  const t = useTokens();
++  return (
++    <SafeAreaView style={[styles.fill, { backgroundColor: t.background }]} edges={['top', 'left', 'right']}>
++      {scroll ? (
++        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
++          {children}
++        </ScrollView>
++      ) : (
++        <View style={[styles.fill, styles.content]}>{children}</View>
++      )}
++    </SafeAreaView>
++  );
++}
++
++export function AppBar({
++  title,
++  showBack = true,
++  onBack,
++  right,
++}: {
++  title: string;
++  showBack?: boolean;
++  onBack?: () => void;
++  right?: ReactNode;
++}) {
++  const t = useTokens();
++  const router = useRouter();
++  return (
++    <View style={[styles.appBar, { backgroundColor: t.backgroundElement, borderBottomColor: t.border }]}>
++      <View style={styles.appBarSide}>
++        {showBack ? (
++          <Pressable
++            accessibilityRole="button"
++            accessibilityLabel="Back"
++            hitSlop={12}
++            onPress={onBack ?? (() => router.back())}
++            style={styles.backButton}>
++            <Text style={{ fontSize: 28, lineHeight: 30, color: t.text }}>‹</Text>
++          </Pressable>
++        ) : null}
++      </View>
++      <Txt variant="label" numberOfLines={1} style={styles.appBarTitle}>
++        {title}
++      </Txt>
++      <View style={[styles.appBarSide, styles.appBarRight]}>{right}</View>
++    </View>
++  );
++}
++
++type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
++
++export function Button({
++  label,
++  onPress,
++  variant = 'primary',
++  disabled = false,
++  style,
++}: {
++  label: string;
++  onPress?: () => void;
++  variant?: ButtonVariant;
++  disabled?: boolean;
++  style?: StyleProp<ViewStyle>;
++}) {
++  const t = useTokens();
++  const look = {
++    primary: { bg: t.primary, fg: t.onPrimary, border: t.primary },
++    secondary: { bg: t.backgroundElement, fg: t.text, border: t.border },
++    ghost: { bg: 'transparent', fg: t.primary, border: 'transparent' },
++    danger: { bg: 'transparent', fg: t.danger, border: 'transparent' },
++  }[variant];
++  return (
++    <Pressable
++      accessibilityRole="button"
++      accessibilityLabel={label}
++      accessibilityState={{ disabled }}
++      disabled={disabled}
++      onPress={onPress}
++      style={({ pressed }) => [
++        styles.button,
++        {
++          backgroundColor: disabled ? t.backgroundSelected : look.bg,
++          borderColor: disabled ? t.backgroundSelected : look.border,
++          opacity: pressed ? 0.85 : 1,
++        },
++        style,
++      ]}>
++      <Text
++        style={[
++          typeScale.label,
++          { fontSize: 16, color: disabled ? t.textSecondary : look.fg, textAlign: 'center' },
++        ]}>
++        {label}
++      </Text>
++    </Pressable>
++  );
++}
++
++export function Field({
++  label,
++  hint,
++  multiline,
++  prefix,
++  style,
++  ...input
++}: { label: string; hint?: string; prefix?: string } & TextInputProps) {
++  const t = useTokens();
++  return (
++    <View style={styles.field}>
++      <Txt variant="label">{label}</Txt>
++      <View style={styles.fieldRow}>
++        {prefix ? (
++          <View style={[styles.prefix, { borderColor: t.border, backgroundColor: t.backgroundSelected }]}>
++            <Txt variant="small" tone="muted">
++              {prefix}
++            </Txt>
++          </View>
++        ) : null}
++        <TextInput
++          placeholderTextColor={t.textSecondary}
++          multiline={multiline}
++          textAlignVertical={multiline ? 'top' : 'center'}
++          style={[
++            styles.input,
++            {
++              color: t.text,
++              backgroundColor: t.backgroundElement,
++              borderColor: t.border,
++              minHeight: multiline ? 96 : 48,
++              flex: prefix ? 1 : undefined,
++            },
++            style,
++          ]}
++          {...input}
++        />
++      </View>
++      {hint ? <Txt variant="caption" tone="muted">{hint}</Txt> : null}
++    </View>
++  );
++}
++
++export function Chip({
++  label,
++  selected = false,
++  onPress,
++}: {
++  label: string;
++  selected?: boolean;
++  onPress?: () => void;
++}) {
++  const t = useTokens();
++  return (
++    <Pressable
++      accessibilityRole="button"
++      accessibilityState={{ selected }}
++      onPress={onPress}
++      style={[
++        styles.chip,
++        {
++          backgroundColor: selected ? t.primary : t.backgroundElement,
++          borderColor: selected ? t.primary : t.border,
++        },
++      ]}>
++      <Text style={[typeScale.label, { color: selected ? t.onPrimary : t.text }]}>{label}</Text>
++    </Pressable>
++  );
++}
++
++export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
++  const t = useTokens();
++  return (
++    <View style={[styles.card, { backgroundColor: t.backgroundElement, borderColor: t.border }, style]}>
++      {children}
++    </View>
++  );
++}
++
++export type PillTone = 'primary' | 'neutral' | 'warning' | 'danger';
++
++export function Pill({ label, tone = 'neutral' }: { label: string; tone?: PillTone }) {
++  const t = useTokens();
++  const look = {
++    primary: { border: t.primary, fg: t.primary },
++    neutral: { border: t.border, fg: t.textSecondary },
++    warning: { border: '#E8A317', fg: '#8A5A00' },
++    danger: { border: t.danger, fg: t.danger },
++  }[tone];
++  return (
++    <View style={[styles.pill, { borderColor: look.border }]}>
++      <Text style={[typeScale.caption, { fontFamily: Font.semi, color: look.fg }]}>{label}</Text>
++    </View>
++  );
++}
++
++export function Stepper({
++  value,
++  onChange,
++  min = 0,
++  max = 99,
++}: {
++  value: number;
++  onChange: (next: number) => void;
++  min?: number;
++  max?: number;
++}) {
++  const t = useTokens();
++  const step = (label: string, next: number, a11y: string) => (
++    <Pressable
++      accessibilityRole="button"
++      accessibilityLabel={a11y}
++      disabled={next < min || next > max}
++      onPress={() => onChange(next)}
++      style={[
++        styles.stepButton,
++        {
++          borderColor: t.border,
++          backgroundColor: t.backgroundElement,
++          opacity: next < min || next > max ? 0.4 : 1,
++        },
++      ]}>
++      <Text style={[typeScale.h2, { color: t.text }]}>{label}</Text>
++    </Pressable>
++  );
++  return (
++    <View style={styles.stepper}>
++      {step('−', value - 1, 'Decrease')}
++      <Txt variant="h2" style={styles.stepValue}>
++        {value}
++      </Txt>
++      {step('+', value + 1, 'Increase')}
++    </View>
++  );
++}
++
++export function Segmented<V extends string>({
++  options,
++  value,
++  onChange,
++}: {
++  options: { label: string; value: V }[];
++  value: V;
++  onChange: (next: V) => void;
++}) {
++  const t = useTokens();
++  return (
++    <View style={[styles.segmented, { backgroundColor: t.backgroundSelected }]}>
++      {options.map((option) => {
++        const selected = option.value === value;
++        return (
++          <Pressable
++            key={option.value}
++            accessibilityRole="tab"
++            accessibilityState={{ selected }}
++            onPress={() => onChange(option.value)}
++            style={[
++              styles.segment,
++              selected ? { backgroundColor: t.backgroundElement } : null,
++            ]}>
++            <Text style={[typeScale.label, { color: selected ? t.text : t.textSecondary }]}>
++              {option.label}
++            </Text>
++          </Pressable>
++        );
++      })}
++    </View>
++  );
++}
++
++// Product photo, or a neutral placeholder until the photo is supplied.
++export function ProductImage({
++  source,
++  height = 110,
++  radius = 12,
++}: {
++  source?: ImageSourcePropType;
++  height?: number;
++  radius?: number;
++}) {
++  const t = useTokens();
++  if (source) {
++    return <Image source={source} style={{ width: '100%', height, borderRadius: radius }} resizeMode="cover" />;
++  }
++  return (
++    <View
++      style={[
++        styles.placeholder,
++        { height, borderRadius: radius, backgroundColor: t.backgroundSelected },
++      ]}>
++      <Txt variant="caption" tone="muted">
++        Photo coming soon
++      </Txt>
++    </View>
++  );
++}
++
++export function BottomBar({ children }: PropsWithChildren) {
++  const t = useTokens();
++  const insets = useSafeAreaInsets();
++  return (
++    <View
++      style={[
++        styles.bottomBar,
++        {
++          backgroundColor: t.backgroundElement,
++          borderTopColor: t.border,
++          paddingBottom: Math.max(insets.bottom, 16),
++        },
++      ]}>
++      {children}
++    </View>
++  );
++}
++
++export function Banner({
++  title,
++  children,
++  tone = 'info',
++}: PropsWithChildren<{ title?: string; tone?: 'info' | 'warning' }>) {
++  const t = useTokens();
++  const look =
++    tone === 'warning'
++      ? { bg: '#FFF4DC', border: '#E8A317' }
++      : { bg: t.backgroundElement, border: t.border };
++  return (
++    <View style={[styles.banner, { backgroundColor: look.bg, borderColor: look.border }]}>
++      {title ? <Txt variant="label">{title}</Txt> : null}
++      <Txt variant="small" tone="muted">
++        {children}
++      </Txt>
++    </View>
++  );
++}
++
++export function Skeleton({
++  width,
++  height,
++  radius = 8,
++}: {
++  width?: ViewStyle['width'];
++  height: number;
++  radius?: number;
++}) {
++  const t = useTokens();
++  return <View style={{ width, height, borderRadius: radius, backgroundColor: t.backgroundSelected }} />;
++}
++
++export function RadioRow({
++  label,
++  description,
++  selected,
++  onPress,
++}: {
++  label: string;
++  description?: string;
++  selected: boolean;
++  onPress?: () => void;
++}) {
++  const t = useTokens();
++  return (
++    <Pressable
++      accessibilityRole="radio"
++      accessibilityState={{ checked: selected }}
++      onPress={onPress}
++      style={[
++        styles.radioRow,
++        { backgroundColor: t.backgroundElement, borderColor: selected ? t.primary : t.border },
++      ]}>
++      <View style={[styles.radioOuter, { borderColor: selected ? t.primary : t.textSecondary }]}>
++        {selected ? <View style={[styles.radioInner, { backgroundColor: t.primary }]} /> : null}
++      </View>
++      <View style={styles.radioText}>
++        <Txt variant="label">{label}</Txt>
++        {description ? (
++          <Txt variant="caption" tone="muted">
++            {description}
++          </Txt>
++        ) : null}
++      </View>
++    </Pressable>
++  );
++}
++
++export function Row({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
++  return <View style={[styles.row, style]}>{children}</View>;
++}
++
++const styles = StyleSheet.create({
++  fill: { flex: 1 },
++  content: { padding: 16, paddingBottom: 32, gap: 16, flexGrow: 1 },
++  appBar: {
++    height: 56,
++    flexDirection: 'row',
++    alignItems: 'center',
++    borderBottomWidth: StyleSheet.hairlineWidth,
++    paddingHorizontal: 8,
++  },
++  appBarSide: { width: 72, justifyContent: 'center' },
++  appBarRight: { alignItems: 'flex-end' },
++  appBarTitle: { flex: 1, textAlign: 'center' },
++  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
++  button: {
++    minHeight: 52,
++    borderRadius: 12,
++    borderWidth: 1,
++    paddingHorizontal: 16,
++    alignItems: 'center',
++    justifyContent: 'center',
++  },
++  field: { gap: 6 },
++  fieldRow: { flexDirection: 'row', gap: 8 },
++  prefix: {
++    height: 48,
++    borderWidth: 1,
++    borderRadius: 12,
++    paddingHorizontal: 12,
++    justifyContent: 'center',
++  },
++  input: {
++    borderWidth: 1,
++    borderRadius: 12,
++    paddingHorizontal: 14,
++    paddingVertical: 12,
++    fontFamily: Font.regular,
++    fontSize: 16,
++  },
++  chip: {
++    height: 36,
++    borderRadius: 18,
++    borderWidth: 1,
++    paddingHorizontal: 14,
++    alignItems: 'center',
++    justifyContent: 'center',
++  },
++  card: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 8 },
++  pill: {
++    alignSelf: 'flex-start',
++    borderWidth: 1,
++    borderRadius: 999,
++    paddingHorizontal: 8,
++    paddingVertical: 2,
++  },
++  stepper: { flexDirection: 'row', alignItems: 'center', gap: 12 },
++  stepButton: {
++    width: 40,
++    height: 40,
++    borderRadius: 10,
++    borderWidth: 1,
++    alignItems: 'center',
++    justifyContent: 'center',
++  },
++  stepValue: { minWidth: 28, textAlign: 'center' },
++  segmented: { flexDirection: 'row', borderRadius: 12, padding: 4 },
++  segment: { flex: 1, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
++  placeholder: { width: '100%', alignItems: 'center', justifyContent: 'center' },
++  bottomBar: {
++    borderTopWidth: StyleSheet.hairlineWidth,
++    paddingHorizontal: 16,
++    paddingTop: 16,
++    gap: 12,
++  },
++  banner: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 4 },
++  radioRow: {
++    flexDirection: 'row',
++    alignItems: 'center',
++    gap: 12,
++    borderWidth: 1,
++    borderRadius: 12,
++    padding: 14,
++  },
++  radioOuter: {
++    width: 20,
++    height: 20,
++    borderRadius: 10,
++    borderWidth: 2,
++    alignItems: 'center',
++    justifyContent: 'center',
++  },
++  radioInner: { width: 10, height: 10, borderRadius: 5 },
++  radioText: { flex: 1, gap: 2 },
++  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
++});
+diff --git a/src/components/web-badge.tsx b/src/components/web-badge.tsx
+deleted file mode 100644
+index 6667898..0000000
+--- a/src/components/web-badge.tsx
++++ /dev/null
+@@ -1,43 +0,0 @@
+-import { version } from 'expo/package.json';
+-import { Image } from 'expo-image';
+-import { useColorScheme, StyleSheet } from 'react-native';
+-
+-import { ThemedText } from './themed-text';
+-import { ThemedView } from './themed-view';
+-
+-import { Spacing } from '@/constants/theme';
+-
+-export function WebBadge() {
+-  const scheme = useColorScheme();
+-
+-  return (
+-    <ThemedView style={styles.container}>
+-      <ThemedText type="code" themeColor="textSecondary" style={styles.versionText}>
+-        v{version}
+-      </ThemedText>
+-      <Image
+-        source={
+-          scheme === 'dark'
+-            ? require('@/assets/images/expo-badge-white.png')
+-            : require('@/assets/images/expo-badge.png')
+-        }
+-        style={styles.badgeImage}
+-      />
+-    </ThemedView>
+-  );
+-}
+-
+-const styles = StyleSheet.create({
+-  container: {
+-    padding: Spacing.five,
+-    alignItems: 'center',
+-    gap: Spacing.two,
+-  },
+-  versionText: {
+-    textAlign: 'center',
+-  },
+-  badgeImage: {
+-    width: 123,
+-    aspectRatio: 123 / 24,
+-  },
+-});
+diff --git a/src/constants/store.ts b/src/constants/store.ts
+index 620d26b..dfee0ec 100644
+--- a/src/constants/store.ts
++++ b/src/constants/store.ts
+@@ -1,4 +1,5 @@
+ // Store details shown in the app. Change them here, in one place.
+ // The brand name is not final yet (the client will decide), so keep it in this file.
+-export const STORE_NAME = 'Sinja Bhakari Super Store';
++export const STORE_NAME = 'Koseli Mart';
++export const STORE_NAME_NE = 'कोसेली मार्ट';
+ export const CURRENCY = 'Rs.';
+diff --git a/src/constants/theme.ts b/src/constants/theme.ts
+index 71f273b..6845b59 100644
+--- a/src/constants/theme.ts
++++ b/src/constants/theme.ts
+@@ -1,22 +1,19 @@
+ /**
+- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
+- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
++ * Colours and fonts from the Figma design file (Koseli tokens).
++ * Light and dark values come straight from the design frames.
+  */
+ 
+ import '@/global.css';
+ 
+ import { Platform } from 'react-native';
+ 
+-// Colours from the Figma design file (Koseli Tokens).
+-// Keys used by the template components (text, background, backgroundElement,
+-// backgroundSelected, textSecondary) are kept so nothing breaks.
+ export const Colors = {
+   light: {
+     text: '#1A1F1C',
+     textSecondary: '#5B6661',
+     background: '#F4F7F5',
+     backgroundElement: '#FFFFFF',
+-    backgroundSelected: '#DCE3DE',
++    backgroundSelected: '#E8EEEA',
+     border: '#DCE3DE',
+     primary: '#1E8A4C',
+     accent: '#E8A317',
+@@ -39,32 +36,12 @@ export const Colors = {
+   },
+ } as const;
+ 
+-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+-
+-export const Fonts = Platform.select({
+-  ios: {
+-    /** iOS `UIFontDescriptorSystemDesignDefault` */
+-    sans: 'system-ui',
+-    /** iOS `UIFontDescriptorSystemDesignSerif` */
+-    serif: 'ui-serif',
+-    /** iOS `UIFontDescriptorSystemDesignRounded` */
+-    rounded: 'ui-rounded',
+-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
+-    mono: 'ui-monospace',
+-  },
+-  default: {
+-    sans: 'normal',
+-    serif: 'serif',
+-    rounded: 'normal',
+-    mono: 'monospace',
+-  },
+-  web: {
+-    sans: 'var(--font-display)',
+-    serif: 'var(--font-serif)',
+-    rounded: 'var(--font-rounded)',
+-    mono: 'var(--font-mono)',
+-  },
+-});
++// Inter is loaded in the root layout (see src/app/_layout.tsx).
++export const Font = {
++  regular: 'Inter_400Regular',
++  semi: 'Inter_600SemiBold',
++  bold: 'Inter_700Bold',
++} as const;
+ 
+ export const Spacing = {
+   half: 2,
+diff --git a/src/data/mock.ts b/src/data/mock.ts
+index be2fac1..92d51c5 100644
+--- a/src/data/mock.ts
++++ b/src/data/mock.ts
+@@ -1,38 +1,70 @@
+ // Sample data for the interface stage. This file is replaced by the database
+-// later, so screens should only read from it through the functions below.
++// later, so screens should only read from it through the helpers below.
+ import type { ImageSourcePropType } from 'react-native';
+ 
+ export type Product = {
+   id: string;
+   name: string;
+-  unit: string;
++  unit: string; // shown after the price, e.g. "kg" or "1 L"
+   price: number;
+   category: string;
+   stock: number;
+-  image: ImageSourcePropType;
++  description: string;
++  licensePending?: boolean; // dairy and other licensed items: shown as not available yet
++  image?: ImageSourcePropType; // photos from the repo; others show a placeholder
+ };
+ 
+-export const categories = ['All', 'Fruits', 'Dairy', 'Bakery', 'Grains', 'Oils'];
++export const categories = ['Vegetables', 'Fruits', 'Dairy', 'Bakery', 'Grains', 'Oils'];
+ 
+ export const products: Product[] = [
+   {
+-    id: 'p-apple',
+-    name: 'Fresh apples',
+-    unit: 'per kg',
+-    price: 250,
+-    category: 'Fruits',
+-    stock: 40,
+-    image: require('@/assets/images/apple.jpg'),
++    id: 'p-tomato',
++    name: 'Fresh tomatoes',
++    unit: 'kg',
++    price: 120,
++    category: 'Vegetables',
++    stock: 30,
++    description: 'Picked fresh from local farms. Sold by weight.',
+   },
+   {
+-    id: 'p-milk',
+-    name: 'Fresh milk',
++    id: 'p-potato',
++    name: 'Potatoes',
++    unit: 'kg',
++    price: 60,
++    category: 'Vegetables',
++    stock: 50,
++    description: 'Firm local potatoes. Sold by weight.',
++  },
++  {
++    id: 'p-milk-full',
++    name: 'Full cream milk',
+     unit: '1 L',
+-    price: 100,
++    price: 120,
++    category: 'Dairy',
++    stock: 20,
++    description: 'Full cream milk in a 1 litre pouch. Keep refrigerated.',
++    image: require('@/assets/images/milk.jpg'),
++  },
++  {
++    id: 'p-milk-toned',
++    name: 'Toned milk',
++    unit: '500 ml',
++    price: 62,
+     category: 'Dairy',
+-    stock: 25,
++    stock: 15,
++    description: 'Toned milk in a 500 ml pouch. Keep refrigerated.',
+     image: require('@/assets/images/milk.jpg'),
+   },
++  {
++    id: 'p-milk-powder',
++    name: 'Milk powder',
++    unit: '400 g tin',
++    price: 540,
++    category: 'Dairy',
++    stock: 10,
++    description: 'Dairy needs a licence before we can deliver it.',
++    licensePending: true,
++  },
+   {
+     id: 'p-bread',
+     name: 'Brown bread',
+@@ -40,6 +72,7 @@ export const products: Product[] = [
+     price: 80,
+     category: 'Bakery',
+     stock: 12,
++    description: 'Baked this morning. Whole wheat loaf.',
+     image: require('@/assets/images/bread.jpg'),
+   },
+   {
+@@ -49,6 +82,7 @@ export const products: Product[] = [
+     price: 900,
+     category: 'Grains',
+     stock: 0,
++    description: 'Long grain basmati rice, 5 kg bag.',
+     image: require('@/assets/images/rice.jpg'),
+   },
+   {
+@@ -58,8 +92,18 @@ export const products: Product[] = [
+     price: 320,
+     category: 'Oils',
+     stock: 18,
++    description: 'Refined cooking oil, 1 litre bottle.',
+     image: require('@/assets/images/cookingoil.jpg'),
+   },
++  {
++    id: 'p-lentils',
++    name: 'Lentils',
++    unit: '1 kg',
++    price: 210,
++    category: 'Grains',
++    stock: 3,
++    description: 'Split red lentils, 1 kg pack.',
++  },
+ ];
+ 
+ export function findProduct(id: string): Product | undefined {
+@@ -68,51 +112,86 @@ export function findProduct(id: string): Product | undefined {
+ 
+ export type OrderStatus = 'New' | 'Packed' | 'Out for delivery' | 'Delivered';
+ 
+-export type Order = {
++export type CustomerOrder = {
+   no: string;
+-  date: string;
+-  customer: string;
+-  address: string;
++  status: OrderStatus;
+   total: number;
++  placedAt: string;
++  paidOnline: boolean;
++};
++
++export const customerOrders: CustomerOrder[] = [
++  { no: 'KM-482913', status: 'New', total: 300, placedAt: '11 Dec, 09:14', paidOnline: false },
++  { no: 'KM-482801', status: 'Delivered', total: 360, placedAt: '10 Dec, 12:11', paidOnline: false },
++];
++
++export function findCustomerOrder(no: string): CustomerOrder {
++  return customerOrders.find((o) => o.no === no) ?? customerOrders[0];
++}
++
++export type StaffOrder = {
++  no: string;
++  time: string;
+   items: number;
+-  status: OrderStatus;
++  total: number;
++  ward: string;
++  status: 'New' | 'Packed';
++};
++
++export const staffOrders: StaffOrder[] = [
++  { no: 'KM-482931', time: '9:40 AM', items: 4, total: 540, ward: 'Ward 4, Kohalpur', status: 'New' },
++  { no: 'KM-482926', time: '9:52 AM', items: 5, total: 760, ward: 'Ward 7, Kohalpur', status: 'New' },
++  { no: 'KM-482924', time: '10:01 AM', items: 2, total: 310, ward: 'Ward 2, Kohalpur', status: 'Packed' },
++];
++
++export type Delivery = {
++  no: string;
++  status: 'On the way' | 'Packed';
++  ward: string;
++  items: number;
++  amount: number;
++  paidOnline: boolean;
++  time: string;
++  customer: string;
++  phone: string;
++  note: string;
+ };
+ 
+-export const orders: Order[] = [
++export const deliveries: Delivery[] = [
+   {
+-    no: 'KM-482901',
+-    date: '11 Dec, 6:40 PM',
+-    customer: 'Sita Gurung',
+-    address: 'Baneshwor, Kathmandu',
+-    total: 540,
++    no: 'KM-482903',
++    status: 'On the way',
++    ward: 'Ward 4, Kohalpur, Banke',
+     items: 3,
+-    status: 'New',
++    amount: 540,
++    paidOnline: false,
++    time: '9:40 AM',
++    customer: 'Sita Gurung',
++    phone: '+977 98XXXXXXXX',
++    note: 'Gate is blue. Call on arrival.',
+   },
+   {
+-    no: 'KM-482899',
+-    date: '11 Dec, 5:10 PM',
+-    customer: 'Hari Thapa',
+-    address: 'Jawalakhel, Lalitpur',
+-    total: 1040,
+-    items: 4,
++    no: 'KM-482907',
+     status: 'Packed',
++    ward: 'Ward 7, Kohalpur, Banke',
++    items: 4,
++    amount: 820,
++    paidOnline: false,
++    time: '10:05 AM',
++    customer: 'Ram Thapa',
++    phone: '+977 98XXXXXXXX',
++    note: 'Second floor, bell says Thapa.',
+   },
+   {
+-    no: 'KM-482890',
+-    date: '11 Dec, 3:25 PM',
+-    customer: 'Gita Gurung',
+-    address: 'Koteshwor, Kathmandu',
+-    total: 320,
+-    items: 1,
+-    status: 'Out for delivery',
+-  },
+-  {
+-    no: 'KM-482871',
+-    date: '10 Dec, 7:15 PM',
+-    customer: 'Ram Shrestha',
+-    address: 'Kalanki, Kathmandu',
+-    total: 760,
++    no: 'KM-482911',
++    status: 'Packed',
++    ward: 'Ward 2, Kohalpur, Banke',
+     items: 2,
+-    status: 'Delivered',
++    amount: 490,
++    paidOnline: true,
++    time: '10:22 AM',
++    customer: 'Maya Shrestha',
++    phone: '+977 98XXXXXXXX',
++    note: 'No note.',
+   },
+ ];
+diff --git a/src/lib/cart.tsx b/src/lib/cart.tsx
+index d31fecc..e3b59a0 100644
+--- a/src/lib/cart.tsx
++++ b/src/lib/cart.tsx
+@@ -1,39 +1,56 @@
+ // Shopping cart kept in memory for the interface stage.
++// The Figma cart shows Fresh tomatoes x2 and Potatoes x1, so the demo starts with those.
+ import { createContext, useContext, useMemo, useState, type PropsWithChildren } from 'react';
+ 
++import { findProduct } from '@/data/mock';
++
+ export type CartLine = { productId: string; qty: number };
+ 
+ type CartValue = {
+   lines: CartLine[];
+   count: number;
+-  add: (productId: string) => void;
++  total: number;
++  qtyOf: (productId: string) => number;
++  add: (productId: string, qty?: number) => void;
+   setQty: (productId: string, qty: number) => void;
++  clear: () => void;
+ };
+ 
+ const CartContext = createContext<CartValue>({
+   lines: [],
+   count: 0,
++  total: 0,
++  qtyOf: () => 0,
+   add: () => {},
+   setQty: () => {},
++  clear: () => {},
+ });
+ 
++const demoLines: CartLine[] = [
++  { productId: 'p-tomato', qty: 2 },
++  { productId: 'p-potato', qty: 1 },
++];
++
+ export function CartProvider({ children }: PropsWithChildren) {
+-  const [lines, setLines] = useState<CartLine[]>([]);
++  const [lines, setLines] = useState<CartLine[]>(demoLines);
+ 
+   const value = useMemo<CartValue>(() => {
+     const count = lines.reduce((sum, line) => sum + line.qty, 0);
++    const total = lines.reduce((sum, line) => sum + (findProduct(line.productId)?.price ?? 0) * line.qty, 0);
+     return {
+       lines,
+       count,
+-      add: (productId) =>
++      total,
++      qtyOf: (productId) => lines.find((l) => l.productId === productId)?.qty ?? 0,
++      add: (productId, qty = 1) =>
+         setLines((current) => {
+           const existing = current.find((l) => l.productId === productId);
+           if (existing) {
+             return current.map((l) =>
+-              l.productId === productId ? { ...l, qty: l.qty + 1 } : l,
++              l.productId === productId ? { ...l, qty: l.qty + qty } : l,
+             );
+           }
+-          return [...current, { productId, qty: 1 }];
++          return [...current, { productId, qty }];
+         }),
+       setQty: (productId, qty) =>
+         setLines((current) =>
+@@ -41,6 +58,7 @@ export function CartProvider({ children }: PropsWithChildren) {
+             ? current.filter((l) => l.productId !== productId)
+             : current.map((l) => (l.productId === productId ? { ...l, qty } : l)),
+         ),
++      clear: () => setLines([]),
+     };
+   }, [lines]);
+ 
+diff --git a/src/lib/format.ts b/src/lib/format.ts
+new file mode 100644
+index 0000000..8d5df76
+--- /dev/null
++++ b/src/lib/format.ts
+@@ -0,0 +1,12 @@
++// Money and number helpers used across the screens.
++import { CURRENCY } from '@/constants/store';
++
++// 1200 -> "1,200"
++export function groupDigits(value: number): string {
++  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
++}
++
++// 120 -> "Rs. 120"
++export function rs(value: number): string {
++  return `${CURRENCY} ${groupDigits(value)}`;
++}
+-- 
+2.43.0
+

@@ -9,11 +9,11 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#1A1F1C',
-    textSecondary: '#5B6661',
-    background: '#F4F7F5',
+    text: '#1B1F1C',
+    textSecondary: '#6B7770',
+    background: '#F5F8F5',
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#E8EEEA',
+    backgroundSelected: '#E1E7E2',
     border: '#DCE3DE',
     primary: '#1E8A4C',
     accent: '#E8A317',
@@ -41,6 +41,9 @@ export const Font = {
   regular: 'Inter_400Regular',
   semi: 'Inter_600SemiBold',
   bold: 'Inter_700Bold',
+  // Nepali (Devanagari) text uses this font, because Inter has no Devanagari glyphs.
+  nepali: 'NotoSansDevanagari_400Regular',
+  nepaliSemi: 'NotoSansDevanagari_600SemiBold',
 } as const;
 
 export const Spacing = {

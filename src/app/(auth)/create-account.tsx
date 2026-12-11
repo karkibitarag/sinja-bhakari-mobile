@@ -13,7 +13,6 @@ export default function CreateAccountScreen() {
   const [address, setAddress] = useState('');
   const [note, setNote] = useState('');
 
-  const ready = name.trim().length > 1 && phone.length >= 10 && address.trim().length > 3;
 
   return (
     <Screen scroll>
@@ -50,7 +49,6 @@ export default function CreateAccountScreen() {
 
       <Button
         label="Create account and send code"
-        disabled={!ready}
         onPress={() => router.push({ pathname: '/verify', params: { phone } })}
       />
 

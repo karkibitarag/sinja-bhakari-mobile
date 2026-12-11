@@ -11,6 +11,7 @@ export default function StaffTabs() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarIcon: () => null,
         tabBarActiveTintColor: t.primary,
         tabBarInactiveTintColor: t.textSecondary,
         tabBarStyle: { backgroundColor: t.backgroundElement, borderTopColor: t.border, height: 72, paddingBottom: 12 },

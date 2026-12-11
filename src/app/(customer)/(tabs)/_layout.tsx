@@ -11,10 +11,11 @@ export default function CustomerTabs() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarIcon: () => null,
         tabBarActiveTintColor: t.primary,
         tabBarInactiveTintColor: t.textSecondary,
-        tabBarStyle: { backgroundColor: t.backgroundElement, borderTopColor: t.border, height: 72, paddingBottom: 12 },
-        tabBarLabelStyle: { fontSize: 12 },
+        tabBarStyle: { backgroundColor: t.backgroundElement, borderTopColor: t.border, height: 72, paddingTop: 24, paddingBottom: 0 },
+        tabBarLabelStyle: { fontSize: 12, fontFamily: 'Inter_400Regular' },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="categories" options={{ title: 'Categories' }} />

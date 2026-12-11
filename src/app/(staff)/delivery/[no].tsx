@@ -75,7 +75,7 @@ export default function DeliveryDetailScreen() {
       <Modal visible={failOpen} transparent animationType="slide" onRequestClose={() => setFailOpen(false)}>
         <Pressable style={styles.scrim} onPress={() => setFailOpen(false)} />
         <View style={[styles.sheet, { backgroundColor: t.backgroundElement }]}>
-          <Txt variant="h2">Why couldn't you deliver?</Txt>
+          <Txt variant="h2">{"Why couldn't you deliver?"}</Txt>
           {reasons.map((item) => (
             <RadioRow key={item} label={item} selected={reason === item} onPress={() => setReason(item)} />
           ))}

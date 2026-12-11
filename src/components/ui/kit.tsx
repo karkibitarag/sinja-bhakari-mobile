@@ -8,7 +8,6 @@ import {
   Text,
   TextInput,
   View,
-  useColorScheme,
   type ImageSourcePropType,
   type StyleProp,
   type TextInputProps,
@@ -23,9 +22,10 @@ import { Colors, Font } from '@/constants/theme';
 
 export type Tokens = { [K in keyof typeof Colors.light]: string };
 
+// The app is light-only for now, to match the light Figma frames.
+// Dark mode can be added later from the dark frames in Figma.
 export function useTokens(): Tokens {
-  const scheme = useColorScheme();
-  return Colors[scheme === 'dark' ? 'dark' : 'light'];
+  return Colors.light;
 }
 
 // Type scale from the Figma text styles.
@@ -56,10 +56,14 @@ export function Txt({ variant = 'body', tone = 'text', style, ...rest }: TxtProp
 }
 
 // Full screen wrapper. Pass scroll for long forms and lists.
-export function Screen({ children, scroll = false }: PropsWithChildren<{ scroll?: boolean }>) {
+export function Screen({
+  children,
+  scroll = false,
+  bg,
+}: PropsWithChildren<{ scroll?: boolean; bg?: string }>) {
   const t = useTokens();
   return (
-    <SafeAreaView style={[styles.fill, { backgroundColor: t.background }]} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[styles.fill, { backgroundColor: bg ?? t.background }]} edges={['top', 'left', 'right']}>
       {scroll ? (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {children}
@@ -98,7 +102,7 @@ export function AppBar({
           </Pressable>
         ) : null}
       </View>
-      <Txt variant="label" numberOfLines={1} style={styles.appBarTitle}>
+      <Txt variant="h2" numberOfLines={1} style={styles.appBarTitle}>
         {title}
       </Txt>
       <View style={[styles.appBarSide, styles.appBarRight]}>{right}</View>
@@ -183,9 +187,9 @@ export function Field({
             styles.input,
             {
               color: t.text,
-              backgroundColor: t.backgroundElement,
+              backgroundColor: t.background,
               borderColor: t.border,
-              minHeight: multiline ? 96 : 48,
+              minHeight: multiline ? 96 : 52,
               flex: prefix ? 1 : undefined,
             },
             style,
@@ -220,7 +224,7 @@ export function Chip({
           borderColor: selected ? t.primary : t.border,
         },
       ]}>
-      <Text style={[typeScale.label, { color: selected ? t.onPrimary : t.text }]}>{label}</Text>
+      <Text style={[typeScale.label, { fontSize: 13, color: selected ? t.onPrimary : t.text }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -302,7 +306,7 @@ export function Segmented<V extends string>({
 }) {
   const t = useTokens();
   return (
-    <View style={[styles.segmented, { backgroundColor: t.backgroundSelected }]}>
+    <View style={[styles.segmented, { backgroundColor: t.background, borderColor: t.border }]}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -447,7 +451,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { padding: 16, paddingBottom: 32, gap: 16, flexGrow: 1 },
   appBar: {
-    height: 56,
+    height: 64,
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -459,7 +463,7 @@ const styles = StyleSheet.create({
   backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   button: {
     minHeight: 52,
-    borderRadius: 12,
+    borderRadius: 8,
     borderWidth: 1,
     paddingHorizontal: 16,
     alignItems: 'center',
@@ -468,15 +472,15 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   fieldRow: { flexDirection: 'row', gap: 8 },
   prefix: {
-    height: 48,
+    height: 52,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 10,
     paddingHorizontal: 12,
     justifyContent: 'center',
   },
   input: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontFamily: Font.regular,
@@ -486,7 +490,7 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -508,8 +512,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stepValue: { minWidth: 28, textAlign: 'center' },
-  segmented: { flexDirection: 'row', borderRadius: 12, padding: 4 },
-  segment: { flex: 1, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  segmented: { flexDirection: 'row', borderRadius: 10, padding: 3, height: 44, borderWidth: 1 },
+  segment: { flex: 1, height: 38, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   placeholder: { width: '100%', alignItems: 'center', justifyContent: 'center' },
   bottomBar: {
     borderTopWidth: StyleSheet.hairlineWidth,

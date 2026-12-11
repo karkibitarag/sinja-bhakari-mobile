@@ -17,7 +17,7 @@ export default function PaymentFailedScreen() {
           </Txt>
         </View>
         <Txt variant="h1" style={styles.centerText}>
-          Payment didn't go through
+          {"Payment didn't go through"}
         </Txt>
         <Txt variant="small" tone="muted" style={styles.centerText}>
           No money was taken. Your cart is saved. You can try again or pay on delivery.

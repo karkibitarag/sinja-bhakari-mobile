@@ -43,6 +43,7 @@ export default function VerifyScreen() {
                 styles.box,
                 {
                   borderColor: active ? t.primary : t.border,
+                  borderWidth: active ? 2 : 1,
                   backgroundColor: t.backgroundElement,
                 },
               ]}>
@@ -65,7 +66,6 @@ export default function VerifyScreen() {
 
       <Button
         label="Verify and continue"
-        disabled={code.length !== CODE_LENGTH}
         onPress={() => signInAs('customer')}
       />
 
@@ -93,8 +93,7 @@ const styles = StyleSheet.create({
   box: {
     flex: 1,
     height: 56,
-    borderWidth: 2,
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },

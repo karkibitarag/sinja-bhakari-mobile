@@ -11,12 +11,12 @@ export default function SignInScreen() {
   const [phone, setPhone] = useState('');
 
   return (
-    <Screen scroll>
+    <Screen scroll bg="#FFFFFF">
       <View style={styles.logoRow}>
         <View style={[styles.logoMark, { backgroundColor: t.primary }]}>
           <Text style={[styles.logoLetter, { color: t.onPrimary }]}>K</Text>
         </View>
-        <Txt variant="label">{STORE_NAME}</Txt>
+        <Txt variant="h2">{STORE_NAME}</Txt>
       </View>
 
       <Txt variant="h1" style={styles.top}>
@@ -46,7 +46,6 @@ export default function SignInScreen() {
 
       <Button
         label="Send code"
-        disabled={phone.length < 10}
         onPress={() => router.push({ pathname: '/verify', params: { phone } })}
       />
 
@@ -63,9 +62,9 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 24 },
-  logoMark: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  logoLetter: { fontSize: 20, fontWeight: '700' },
-  top: { marginTop: 16 },
+  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 40 },
+  logoMark: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  logoLetter: { fontFamily: 'Inter_600SemiBold', fontSize: 20, lineHeight: 28 },
+  top: { marginTop: 36 },
   linkRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 8 },
 });
