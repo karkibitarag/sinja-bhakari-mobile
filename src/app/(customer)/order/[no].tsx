@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppBar, Card, Pill, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
 import { findCustomerOrder, type OrderStatus } from '@/data/mock';
@@ -10,13 +10,15 @@ const stepLabels = ['Order placed', 'Packed', 'Out for delivery', 'Delivered'];
 
 export default function OrderTrackingScreen() {
   const t = useTokens();
+  const router = useRouter();
   const { no = '' } = useLocalSearchParams<{ no: string }>();
   const order = findCustomerOrder(no);
   const current = steps.indexOf(order.status);
 
   return (
     <Screen scroll>
-      <AppBar title={order.no} />
+      {/* Back goes to the orders list, not to the checkout screens the order came from. */}
+      <AppBar title={order.no} onBack={() => router.replace('/orders')} />
 
       <Card style={styles.steps}>
         {stepLabels.map((label, index) => {

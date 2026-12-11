@@ -4,12 +4,14 @@ import { useRouter } from 'expo-router';
 
 import { AppBar, Button, Field, Screen, Segmented, Txt } from '@/components/ui/kit';
 import { useSession } from '@/lib/session';
+import { isEmail } from '@/lib/validate';
 
 export default function StaffSignInScreen() {
   const router = useRouter();
   const { signInAs } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const valid = isEmail(email) && password.length >= 6;
 
   return (
     <Screen scroll>
@@ -47,7 +49,7 @@ export default function StaffSignInScreen() {
         onChangeText={setPassword}
       />
 
-      <Button label="Sign in" onPress={() => signInAs('staff')} />
+      <Button label="Sign in" disabled={!valid} onPress={() => signInAs('staff')} />
 
       <View style={styles.center}>
         <Pressable onPress={() => router.push('/forgot-password')} accessibilityRole="link">

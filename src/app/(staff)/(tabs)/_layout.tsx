@@ -14,7 +14,7 @@ export default function StaffTabs() {
         tabBarIcon: () => null,
         tabBarActiveTintColor: t.primary,
         tabBarInactiveTintColor: t.textSecondary,
-        tabBarStyle: { backgroundColor: t.backgroundElement, borderTopColor: t.border, height: 72, paddingBottom: 12 },
+        tabBarStyle: { backgroundColor: t.backgroundElement, borderTopColor: t.border, height: 64, paddingTop: 12, paddingBottom: 8 },
         tabBarLabelStyle: { fontSize: 12 },
       }}>
       <Tabs.Screen name="staff-orders" options={{ title: 'Orders' }} />

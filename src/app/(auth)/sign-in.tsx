@@ -4,14 +4,18 @@ import { useRouter } from 'expo-router';
 
 import { Button, Field, Screen, Segmented, Txt, useTokens } from '@/components/ui/kit';
 import { STORE_NAME } from '@/constants/store';
+import { useLanguage } from '@/lib/language';
+import { isNepaliMobile } from '@/lib/validate';
 
 export default function SignInScreen() {
   const router = useRouter();
   const t = useTokens();
   const [phone, setPhone] = useState('');
+  const { t: tr } = useLanguage();
+  const valid = isNepaliMobile(phone);
 
   return (
-    <Screen scroll bg="#FFFFFF">
+    <Screen scroll bg={t.backgroundElement}>
       <View style={styles.logoRow}>
         <View style={[styles.logoMark, { backgroundColor: t.primary }]}>
           <Text style={[styles.logoLetter, { color: t.onPrimary }]}>K</Text>
@@ -20,14 +24,14 @@ export default function SignInScreen() {
       </View>
 
       <Txt variant="h1" style={styles.top}>
-        Sign in
+        {tr('signin.title')}
       </Txt>
 
       <Segmented<'customer' | 'staff'>
         value="customer"
         options={[
-          { label: 'Customer', value: 'customer' },
-          { label: 'Staff', value: 'staff' },
+          { label: tr('signin.customer'), value: 'customer' },
+          { label: tr('signin.staff'), value: 'staff' },
         ]}
         onChange={(next) => {
           if (next === 'staff') router.push('/staff-sign-in');
@@ -35,26 +39,28 @@ export default function SignInScreen() {
       />
 
       <Field
-        label="Mobile number"
+        label={tr('signin.mobile')}
         prefix="+977"
         placeholder="98XXXXXXXX"
         keyboardType="phone-pad"
         value={phone}
         onChangeText={setPhone}
         maxLength={10}
+        hint={phone.length > 0 && !valid ? 'Enter 10 digits, starting with 96, 97 or 98' : undefined}
       />
 
       <Button
-        label="Send code"
+        label={tr('signin.send')}
+        disabled={!valid}
         onPress={() => router.push({ pathname: '/verify', params: { phone } })}
       />
 
       <Pressable onPress={() => router.push('/create-account')} style={styles.linkRow}>
         <Txt variant="small" tone="muted">
-          New here?{' '}
+          {tr('signin.newHere')}{' '}
         </Txt>
         <Txt variant="label" tone="primary">
-          Create account
+          {tr('signin.createAccount')}
         </Txt>
       </Pressable>
     </Screen>

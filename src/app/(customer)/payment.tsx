@@ -5,27 +5,26 @@ import { useRouter } from 'expo-router';
 import { AppBar, Banner, BottomBar, Button, RadioRow, Row, Screen, Txt } from '@/components/ui/kit';
 import { useCart } from '@/lib/cart';
 import { rs } from '@/lib/format';
+import { useLanguage } from '@/lib/language';
+import { type PayMethod } from '@/lib/payment';
 
-type Method = 'esewa' | 'khalti' | 'banking' | 'cod';
-
-const methods: { value: Method; label: string; description: string }[] = [
+// Online payment only. Cash on delivery is chosen on the checkout screen.
+const methods: { value: PayMethod; label: string; description: string }[] = [
   { value: 'esewa', label: 'eSewa wallet', description: 'Pay from your eSewa balance' },
   { value: 'khalti', label: 'Khalti wallet', description: 'Pay from your Khalti balance' },
   { value: 'banking', label: 'Mobile banking or QR', description: 'Pay from your bank app' },
-  { value: 'cod', label: 'Cash on delivery', description: 'Pay the rider when you receive the order' },
 ];
 
 export default function PaymentScreen() {
   const router = useRouter();
   const { total } = useCart();
-  const [method, setMethod] = useState<Method>('esewa');
-
-  const isCash = method === 'cod';
+  const { t } = useLanguage();
+  const [method, setMethod] = useState<PayMethod>('esewa');
 
   return (
     <View style={styles.fill}>
       <Screen scroll>
-        <AppBar title="Payment" />
+        <AppBar title="Pay online" />
 
         <Txt variant="label">Pay with</Txt>
         {methods.map((m) => (
@@ -58,9 +57,9 @@ export default function PaymentScreen() {
             </Txt>
           </View>
           <Button
-            label={isCash ? 'Confirm cash' : `Pay ${rs(total)}`}
+            label={`${t('Pay')} ${rs(total)}`}
             style={styles.pay}
-            onPress={() => (isCash ? router.back() : router.push('/payment-redirect'))}
+            onPress={() => router.push({ pathname: '/payment-redirect', params: { method } })}
           />
         </Row>
       </BottomBar>

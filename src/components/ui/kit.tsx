@@ -19,13 +19,16 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Font } from '@/constants/theme';
+import { useAppearance } from '@/lib/appearance';
+import { useLanguage } from '@/lib/language';
 
 export type Tokens = { [K in keyof typeof Colors.light]: string };
 
 // The app is light-only for now, to match the light Figma frames.
 // Dark mode can be added later from the dark frames in Figma.
 export function useTokens(): Tokens {
-  return Colors.light;
+  const { mode } = useAppearance();
+  return Colors[mode];
 }
 
 // Type scale from the Figma text styles.
@@ -42,8 +45,9 @@ export type Tone = 'text' | 'muted' | 'primary' | 'danger' | 'success' | 'onPrim
 
 type TxtProps = TextProps & { variant?: keyof typeof typeScale; tone?: Tone };
 
-export function Txt({ variant = 'body', tone = 'text', style, ...rest }: TxtProps) {
+export function Txt({ variant = 'body', tone = 'text', style, children, ...rest }: TxtProps) {
   const t = useTokens();
+  const { t: tl } = useLanguage();
   const toneColor: Record<Tone, string> = {
     text: t.text,
     muted: t.textSecondary,
@@ -52,7 +56,8 @@ export function Txt({ variant = 'body', tone = 'text', style, ...rest }: TxtProp
     success: t.success,
     onPrimary: t.onPrimary,
   };
-  return <Text {...rest} style={[typeScale[variant], { color: toneColor[tone] }, style]} />;
+  const shown = typeof children === 'string' ? tl(children) : children;
+  return <Text {...rest} style={[typeScale[variant], { color: toneColor[tone] }, style]}>{shown}</Text>;
 }
 
 // Full screen wrapper. Pass scroll for long forms and lists.
@@ -88,13 +93,14 @@ export function AppBar({
 }) {
   const t = useTokens();
   const router = useRouter();
+  const { t: tl } = useLanguage();
   return (
     <View style={[styles.appBar, { backgroundColor: t.backgroundElement, borderBottomColor: t.border }]}>
       <View style={styles.appBarSide}>
         {showBack ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Back"
+            accessibilityLabel={tl("Back")}
             hitSlop={12}
             onPress={onBack ?? (() => router.back())}
             style={styles.backButton}>
@@ -103,7 +109,7 @@ export function AppBar({
         ) : null}
       </View>
       <Txt variant="h2" numberOfLines={1} style={styles.appBarTitle}>
-        {title}
+        {tl(title)}
       </Txt>
       <View style={[styles.appBarSide, styles.appBarRight]}>{right}</View>
     </View>
@@ -126,6 +132,7 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTokens();
+  const { t: tl } = useLanguage();
   const look = {
     primary: { bg: t.primary, fg: t.onPrimary, border: t.primary },
     secondary: { bg: t.backgroundElement, fg: t.text, border: t.border },
@@ -135,7 +142,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={tl(label)}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -153,7 +160,7 @@ export function Button({
           typeScale.label,
           { fontSize: 16, color: disabled ? t.textSecondary : look.fg, textAlign: 'center' },
         ]}>
-        {label}
+        {tl(label)}
       </Text>
     </Pressable>
   );
@@ -168,6 +175,7 @@ export function Field({
   ...input
 }: { label: string; hint?: string; prefix?: string } & TextInputProps) {
   const t = useTokens();
+  const { t: tl } = useLanguage();
   return (
     <View style={styles.field}>
       <Txt variant="label">{label}</Txt>
@@ -181,6 +189,7 @@ export function Field({
         ) : null}
         <TextInput
           placeholderTextColor={t.textSecondary}
+          placeholder={input.placeholder ? tl(input.placeholder) : undefined}
           multiline={multiline}
           textAlignVertical={multiline ? 'top' : 'center'}
           style={[
@@ -197,7 +206,7 @@ export function Field({
           {...input}
         />
       </View>
-      {hint ? <Txt variant="caption" tone="muted">{hint}</Txt> : null}
+      {hint ? <Txt variant="caption" tone="muted">{tl(hint)}</Txt> : null}
     </View>
   );
 }
@@ -206,12 +215,15 @@ export function Chip({
   label,
   selected = false,
   onPress,
+  compact = false,
 }: {
   label: string;
   selected?: boolean;
   onPress?: () => void;
+  compact?: boolean; // 32 px chips, as on the search screen in Figma
 }) {
   const t = useTokens();
+  const { t: tl } = useLanguage();
   return (
     <Pressable
       accessibilityRole="button"
@@ -219,12 +231,13 @@ export function Chip({
       onPress={onPress}
       style={[
         styles.chip,
+        compact && styles.chipCompact,
         {
           backgroundColor: selected ? t.primary : t.backgroundElement,
           borderColor: selected ? t.primary : t.border,
         },
       ]}>
-      <Text style={[typeScale.label, { fontSize: 13, color: selected ? t.onPrimary : t.text }]}>{label}</Text>
+      <Text style={[typeScale.label, { fontSize: compact ? 14 : 13, color: selected ? t.onPrimary : t.text }]}>{tl(label)}</Text>
     </Pressable>
   );
 }
@@ -242,6 +255,7 @@ export type PillTone = 'primary' | 'neutral' | 'warning' | 'danger';
 
 export function Pill({ label, tone = 'neutral' }: { label: string; tone?: PillTone }) {
   const t = useTokens();
+  const { t: tl } = useLanguage();
   const look = {
     primary: { border: t.primary, fg: t.primary },
     neutral: { border: t.border, fg: t.textSecondary },
@@ -250,7 +264,7 @@ export function Pill({ label, tone = 'neutral' }: { label: string; tone?: PillTo
   }[tone];
   return (
     <View style={[styles.pill, { borderColor: look.border }]}>
-      <Text style={[typeScale.caption, { fontFamily: Font.semi, color: look.fg }]}>{label}</Text>
+      <Text style={[typeScale.caption, { fontFamily: Font.semi, color: look.fg }]}>{tl(label)}</Text>
     </View>
   );
 }
@@ -305,6 +319,7 @@ export function Segmented<V extends string>({
   onChange: (next: V) => void;
 }) {
   const t = useTokens();
+  const { t: tl } = useLanguage();
   return (
     <View style={[styles.segmented, { backgroundColor: t.background, borderColor: t.border }]}>
       {options.map((option) => {
@@ -320,7 +335,7 @@ export function Segmented<V extends string>({
               selected ? { backgroundColor: t.backgroundElement } : null,
             ]}>
             <Text style={[typeScale.label, { color: selected ? t.text : t.textSecondary }]}>
-              {option.label}
+              {tl(option.label)}
             </Text>
           </Pressable>
         );
@@ -366,7 +381,7 @@ export function BottomBar({ children }: PropsWithChildren) {
         {
           backgroundColor: t.backgroundElement,
           borderTopColor: t.border,
-          paddingBottom: Math.max(insets.bottom, 16),
+          paddingBottom: Math.max(insets.bottom - 8, 8),
         },
       ]}>
       {children}
@@ -494,6 +509,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  chipCompact: { height: 32, borderRadius: 16 },
   card: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 8 },
   pill: {
     alignSelf: 'flex-start',

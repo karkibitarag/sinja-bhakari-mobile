@@ -66,6 +66,7 @@ export default function VerifyScreen() {
 
       <Button
         label="Verify and continue"
+        disabled={code.length !== CODE_LENGTH}
         onPress={() => signInAs('customer')}
       />
 

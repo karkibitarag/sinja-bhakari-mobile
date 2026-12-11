@@ -3,16 +3,19 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AppBar, Button, Field, Screen, Txt } from '@/components/ui/kit';
+import { useProfile } from '@/lib/profile';
+import { isNepaliMobile } from '@/lib/validate';
 
 // Details are collected once here, so the customer never types them again at checkout.
 export default function CreateAccountScreen() {
   const router = useRouter();
+  const { saveProfile } = useProfile();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [area, setArea] = useState('');
   const [address, setAddress] = useState('');
   const [note, setNote] = useState('');
-
+  const valid = name.trim() !== '' && isNepaliMobile(phone) && area.trim() !== '' && address.trim() !== '';
 
   return (
     <Screen scroll>
@@ -49,7 +52,11 @@ export default function CreateAccountScreen() {
 
       <Button
         label="Create account and send code"
-        onPress={() => router.push({ pathname: '/verify', params: { phone } })}
+        disabled={!valid}
+        onPress={() => {
+          saveProfile({ name: name.trim(), phone, area: area.trim(), address: address.trim(), note: note.trim() });
+          router.push({ pathname: '/verify', params: { phone } });
+        }}
       />
 
       <Pressable onPress={() => router.back()} style={styles.center}>

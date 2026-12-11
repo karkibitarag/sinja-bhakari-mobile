@@ -1,14 +1,19 @@
 import { StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button, Card, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
 import { rs } from '@/lib/format';
 import { useCart } from '@/lib/cart';
+import { useLanguage } from '@/lib/language';
+import { payMethodLabel, toPayMethod } from '@/lib/payment';
 
 export default function PaymentSuccessScreen() {
   const router = useRouter();
   const t = useTokens();
   const { total, clear } = useCart();
+  const { t: tl } = useLanguage();
+  const params = useLocalSearchParams<{ method?: string }>();
+  const method = toPayMethod(params.method);
   const orderNo = 'KM-482931';
 
   return (
@@ -21,7 +26,7 @@ export default function PaymentSuccessScreen() {
         </View>
         <Txt variant="h1">Payment received</Txt>
         <Txt variant="small" tone="muted">
-          {rs(total)} paid with eSewa
+          {tl('{amount} paid with {app}', { amount: rs(total), app: tl(payMethodLabel[method]) })}
         </Txt>
       </View>
 

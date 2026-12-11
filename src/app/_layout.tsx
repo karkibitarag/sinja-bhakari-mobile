@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import {
   NotoSansDevanagari_400Regular,
@@ -8,7 +8,10 @@ import {
 import * as SplashScreen from 'expo-splash-screen';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { AppearanceProvider, useAppearance } from '@/lib/appearance';
 import { CartProvider } from '@/lib/cart';
+import { LanguageProvider } from '@/lib/language';
+import { ProfileProvider } from '@/lib/profile';
 import { SessionProvider, useSession } from '@/lib/session';
 
 SplashScreen.preventAutoHideAsync();
@@ -30,15 +33,27 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
 
   return (
-    <ThemeProvider value={DefaultTheme}>
-      <SessionProvider>
-        <CartProvider>
-          <AnimatedSplashOverlay />
-          <RootStack />
-        </CartProvider>
-      </SessionProvider>
-    </ThemeProvider>
+    <AppearanceProvider>
+      <LanguageProvider>
+        <AppTheme>
+          <SessionProvider>
+            <ProfileProvider>
+              <CartProvider>
+                <AnimatedSplashOverlay />
+                <RootStack />
+              </CartProvider>
+            </ProfileProvider>
+          </SessionProvider>
+        </AppTheme>
+      </LanguageProvider>
+    </AppearanceProvider>
   );
+}
+
+// Navigation colours follow the light or dark setting from the Account screen.
+function AppTheme({ children }: { children: React.ReactNode }) {
+  const { mode } = useAppearance();
+  return <ThemeProvider value={mode === 'dark' ? DarkTheme : DefaultTheme}>{children}</ThemeProvider>;
 }
 
 // Each group is only reachable for the matching role.
