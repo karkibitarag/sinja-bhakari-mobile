@@ -1,35 +1,8 @@
-import { Tabs } from 'expo-router/js-tabs';
-import { Pressable, Text } from 'react-native';
+import { Stack } from 'expo-router';
 
-import { useTheme } from '@/hooks/use-theme';
-import { useSession } from '@/lib/session';
+export const unstable_settings = { initialRouteName: '(tabs)' };
 
-function SignOutButton() {
-  const theme = useTheme();
-  const { signOut } = useSession();
-  return (
-    <Pressable onPress={signOut} style={{ marginRight: 16 }}>
-      <Text style={{ color: theme.danger, fontSize: 15, fontWeight: '600' }}>Sign out</Text>
-    </Pressable>
-  );
-}
-
+// Staff side: packing orders, stock and deliveries. Shows the same header on every tab.
 export default function StaffLayout() {
-  const theme = useTheme();
-
-  return (
-    <Tabs
-      screenOptions={{
-        headerStyle: { backgroundColor: theme.backgroundElement },
-        headerTitleStyle: { color: theme.text },
-        headerRight: () => <SignOutButton />,
-        tabBarActiveTintColor: theme.primary,
-        tabBarInactiveTintColor: theme.textSecondary,
-        tabBarStyle: { backgroundColor: theme.backgroundElement, borderTopColor: theme.border },
-      }}>
-      <Tabs.Screen name="orders" options={{ title: 'Orders' }} />
-      <Tabs.Screen name="stock" options={{ title: 'Stock' }} />
-      <Tabs.Screen name="deliveries" options={{ title: 'Deliveries' }} />
-    </Tabs>
-  );
+  return <Stack screenOptions={{ headerShown: false }} />;
 }
