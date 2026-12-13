@@ -1,5 +1,7 @@
-// Light or dark colours, chosen on the Account screen. Kept in memory until the database step.
-import { createContext, useContext, useMemo, useState, type PropsWithChildren } from 'react';
+// Light or dark colours, chosen on the Account screen and remembered on this phone.
+import { createContext, useContext, useMemo, type PropsWithChildren } from 'react';
+
+import { useSaved } from '@/lib/saved';
 
 export type Mode = 'light' | 'dark';
 
@@ -11,8 +13,8 @@ type AppearanceValue = {
 const AppearanceContext = createContext<AppearanceValue>({ mode: 'light', setMode: () => {} });
 
 export function AppearanceProvider({ children }: PropsWithChildren) {
-  const [mode, setMode] = useState<Mode>('light');
-  const value = useMemo(() => ({ mode, setMode }), [mode]);
+  const [mode, setMode] = useSaved<Mode>('appearance', ['light', 'dark'], 'light');
+  const value = useMemo(() => ({ mode, setMode }), [mode, setMode]);
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>;
 }
 

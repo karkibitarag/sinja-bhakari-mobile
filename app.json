@@ -32,6 +32,23 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Used by the store team to add photos of products and deliveries.",
+          "cameraPermission": "Used by the store team to take photos of products and deliveries.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#264D43",
+          "defaultChannel": "orders"
+        }
       ]
     ],
     "experiments": {

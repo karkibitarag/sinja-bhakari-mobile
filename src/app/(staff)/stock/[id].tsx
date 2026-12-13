@@ -3,15 +3,17 @@ import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppBar, BottomBar, Button, Card, Field, RadioRow, Row, Screen, Stepper, Txt } from '@/components/ui/kit';
-import { findProduct } from '@/data/mock';
 import { rs } from '@/lib/format';
+import { useLanguage } from '@/lib/language';
 import { adjustReasons, useOperations } from '@/lib/operations';
 
+// Set the real count on the shelf, with the reason. Every change is kept in the stock log.
 export default function AdjustStockScreen() {
   const router = useRouter();
+  const { t: tl } = useLanguage();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
+  const { findProduct, priceOf, stock, adjustStock } = useOperations();
   const product = findProduct(id);
-  const { stock, adjustStock } = useOperations();
   const [count, setCount] = useState(stock[id] ?? product?.stock ?? 0);
   const [reason, setReason] = useState(adjustReasons[0]);
   const [note, setNote] = useState('');
@@ -33,7 +35,7 @@ export default function AdjustStockScreen() {
         <Card>
           <Txt variant="label">{product.name}</Txt>
           <Txt variant="small" tone="muted">
-            {stock[id] ?? product.stock} left now · {rs(product.price)}
+            {`${tl('{count} left', { count: stock[id] ?? product.stock })} · ${rs(priceOf(id))}`}
           </Txt>
         </Card>
 

@@ -5,15 +5,21 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { GmailField, MethodSwitch, PhoneField, type SignInMethod } from '@/components/sign-in-method';
 import { AppBar, Button, Field, Screen, Txt } from '@/components/ui/kit';
 import { composeAddress, useProfile } from '@/lib/profile';
-import { isGmail, isNepaliMobile } from '@/lib/validate';
+import { useSession } from '@/lib/session';
+import { toStoreError } from '@/lib/store/errors';
+import { isGmail, isNepaliMobile, MIN_PASSWORD } from '@/lib/validate';
 
 // Details are collected once here, so the customer never types them again at checkout.
 export default function CreateAccountScreen() {
   const router = useRouter();
   const { saveProfile } = useProfile();
+  const { sendCode } = useSession();
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
   const { next = '', method: startMethod } = useLocalSearchParams<{ next?: string; method?: SignInMethod }>();
   const [method, setMethod] = useState<SignInMethod>(startMethod === 'gmail' ? 'gmail' : 'phone');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [area, setArea] = useState('');
@@ -25,9 +31,35 @@ export default function CreateAccountScreen() {
     name.trim() !== '' &&
     isNepaliMobile(phone) &&
     (method === 'phone' || isGmail(email)) &&
+    password.length >= MIN_PASSWORD &&
     area.trim() !== '' &&
     ward.trim() !== '' &&
     tole.trim() !== '';
+
+  const create = async () => {
+    const to = method === 'phone' ? { phone } : { email: email.trim().toLowerCase() };
+    setSending(true);
+    setError('');
+    try {
+      // Saved to the account once the code has been checked on the next screen.
+      await saveProfile({
+        name: name.trim(),
+        phone,
+        email: to.email,
+        area: area.trim(),
+        ward: ward.trim(),
+        tole: tole.trim(),
+        house: house.trim(),
+        address: composeAddress({ house, tole, ward, area }),
+        note: note.trim(),
+      });
+      await sendCode(to, password);
+      router.push({ pathname: '/verify', params: { ...to, next } });
+    } catch (problem) {
+      setError(toStoreError(problem).text);
+    }
+    setSending(false);
+  };
 
   return (
     <Screen scroll>
@@ -46,6 +78,15 @@ export default function CreateAccountScreen() {
       <Field label="Full name" placeholder="Your name" value={name} onChangeText={setName} />
       {/* Always needed: the rider calls this number, even when the customer signs in with Gmail. */}
       <PhoneField value={phone} onChange={setPhone} />
+      <Field
+        label="Password"
+        secureTextEntry
+        autoCapitalize="none"
+        autoComplete="new-password"
+        value={password}
+        onChangeText={setPassword}
+        hint="At least 8 characters"
+      />
       <Field label="Municipality and district" placeholder="Kohalpur, Banke" value={area} onChangeText={setArea} />
       <Field
         label="Ward number"
@@ -69,28 +110,12 @@ export default function CreateAccountScreen() {
         onChangeText={setNote}
       />
 
-      <Button
-        label="Create account and send code"
-        disabled={!valid}
-        onPress={() => {
-          const parts = { house, tole, ward, area };
-          saveProfile({
-            name: name.trim(),
-            phone,
-            email: method === 'gmail' ? email.trim().toLowerCase() : undefined,
-            area: area.trim(),
-            ward: ward.trim(),
-            tole: tole.trim(),
-            house: house.trim(),
-            address: composeAddress(parts),
-            note: note.trim(),
-          });
-          router.push({
-            pathname: '/verify',
-            params: method === 'phone' ? { phone, next } : { email: email.trim().toLowerCase(), next },
-          });
-        }}
-      />
+      {error ? (
+        <Txt variant="small" tone="danger" accessibilityRole="alert">
+          {error}
+        </Txt>
+      ) : null}
+      <Button label="Create account and send code" disabled={!valid} loading={sending} onPress={() => void create()} />
 
       <Pressable accessibilityRole="link" onPress={() => router.back()} style={styles.center}>
         <Txt variant="small" tone="muted">

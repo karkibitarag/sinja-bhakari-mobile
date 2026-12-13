@@ -2,23 +2,26 @@ import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
-import { groupDigits, rs } from '@/lib/format';
-import { orderTotal, useOperations } from '@/lib/operations';
+import { cashToCollect, orderTotal, paymentState } from '@/lib/billing';
+import { rs } from '@/lib/format';
+import { useLanguage } from '@/lib/language';
+import { useOperations } from '@/lib/operations';
 
 // Today's rider list: orders packed and ready, or already out for delivery.
 export default function DeliveriesScreen() {
   const router = useRouter();
   const t = useTokens();
+  const { t: tl } = useLanguage();
   const { orders } = useOperations();
 
   const riding = orders.filter((o) => o.status === 'Packed' || o.status === 'Out for delivery');
-  const toCollect = riding.filter((o) => !o.paidOnline).reduce((sum, o) => sum + orderTotal(o), 0);
+  const toCollect = riding.reduce((sum, o) => sum + cashToCollect(o), 0);
 
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
       <Txt variant="h1">Deliveries</Txt>
       <Txt variant="small" tone="muted">
-        {riding.length} orders · Rs. {groupDigits(toCollect)} to collect
+        {tl('{count} orders · {amount} to collect', { count: riding.length, amount: rs(toCollect) })}
       </Txt>
 
       {riding.length === 0 ? (
@@ -40,10 +43,12 @@ export default function DeliveriesScreen() {
             <Txt variant="small">{order.address}</Txt>
             <Row>
               <Txt variant="small" tone="muted">
-                {order.paidOnline ? `Paid online ${rs(orderTotal(order))}` : `Cash to collect ${rs(orderTotal(order))}`}
+                {cashToCollect(order) > 0
+                  ? tl('Cash to collect {amount}', { amount: rs(cashToCollect(order)) })
+                  : `${tl(paymentState(order))} · ${rs(orderTotal(order))}`}
               </Txt>
               <Txt variant="caption" tone="muted">
-                Ordered {order.placedAt}
+                {tl('Ordered {time}', { time: order.placedAt })}
               </Txt>
             </Row>
           </Card>

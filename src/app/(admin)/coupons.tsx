@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { AppBar, Button, Card, Field, Row, Txt, useTokens } from '@/components/ui/kit';
 import { useOperations } from '@/lib/operations';
 
-// Discount codes. Codes are saved here; applying them at checkout is connected with the database step.
+// Discount codes. Customers type one at checkout; a paused code stops working at once.
 export default function AdminCouponsScreen() {
   const t = useTokens();
   const { coupons, addCoupon, toggleCoupon } = useOperations();
@@ -50,7 +50,7 @@ export default function AdminCouponsScreen() {
                 value={c.active}
                 onValueChange={() => toggleCoupon(c.code)}
                 trackColor={{ false: t.backgroundSelected, true: t.primary }}
-                thumbColor={t.backgroundElement}
+                thumbColor={t.onPrimary}
               />
             </Row>
           </Card>

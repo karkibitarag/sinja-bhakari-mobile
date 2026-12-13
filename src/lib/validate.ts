@@ -13,3 +13,6 @@ export function isGmail(value: string): boolean {
 export function isEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
+
+// For passwords people choose. Must not be shorter than the minimum set in Supabase.
+export const MIN_PASSWORD = 8;

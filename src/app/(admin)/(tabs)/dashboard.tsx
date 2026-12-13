@@ -1,35 +1,45 @@
 import { ScrollView, StyleSheet, View, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { NoticeBell } from '@/components/notices';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
-import { products } from '@/data/mock';
+import { TransactionRow } from '@/components/transaction-row';
+import { allTransactions, cashToCollect, moneySummary, orderTotal, paymentState } from '@/lib/billing';
 import { rs } from '@/lib/format';
+import { useLanguage } from '@/lib/language';
 import { STORE_NAME } from '@/constants/store';
-import { EXPIRY_WARNING_DAYS, LOW_STOCK, orderTotal, useOperations, type Order } from '@/lib/operations';
+import { EXPIRY_WARNING_DAYS, LOW_STOCK, useOperations } from '@/lib/operations';
 
 type PillTone = 'primary' | 'neutral' | 'warning' | 'danger';
 
-// The first screen of the admin area: today's numbers, what needs attention, and the latest orders.
+// The first screen of the admin area: today's money, what needs attention, the latest transactions and orders.
 export default function DashboardScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { orders, stock, expiry, bulkRequests } = useOperations();
+  const { t: tl } = useLanguage();
+  const { products, orders, findOrder, stock, expiry, bulkRequests } = useOperations();
   const go = (path: string) => router.push(path as never);
 
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
-  const sumOf = (list: Order[]) => list.reduce((sum, o) => sum + orderTotal(o), 0);
-  const delivered = orders.filter((o) => o.status === 'Delivered');
+  const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
+  const transactions = allTransactions(orders);
+  const money = moneySummary(transactions.filter((p) => isToday(p.at)));
+  const toCheck = transactions.filter((p) => p.status === 'pending');
 
   const kpis: { label: string; value: string; icon: IconName }[] = [
-    { icon: 'orders', label: 'Orders', value: String(orders.length) },
-    { icon: 'reports', label: 'Delivered sales', value: rs(sumOf(delivered)) },
+    { icon: 'orders', label: 'Orders today', value: String(orders.filter((o) => isToday(o.at)).length) },
+    { icon: 'payment', label: 'Received today', value: rs(money.received) },
     {
       icon: 'delivery',
       label: 'Cash to collect',
-      value: rs(sumOf(orders.filter((o) => !o.paidOnline && (o.status === 'Packed' || o.status === 'Out for delivery')))),
+      value: rs(
+        orders
+          .filter((o) => o.status === 'Packed' || o.status === 'Out for delivery')
+          .reduce((sum, o) => sum + cashToCollect(o), 0),
+      ),
     },
-    { icon: 'check', label: 'Paid online', value: rs(sumOf(delivered.filter((o) => o.paidOnline))) },
+    { icon: 'check', label: 'Payments to check', value: rs(toCheck.reduce((sum, p) => sum + p.amount, 0)) },
   ];
 
   const expiringCount = products.filter((p) => {
@@ -39,6 +49,13 @@ export default function DashboardScreen() {
   }).length;
 
   const attention: { label: string; count: number; tone: PillTone; to: string }[] = [
+    { label: 'Payments to check', count: toCheck.length, tone: 'warning', to: '/payments' },
+    {
+      label: 'Refunds to give',
+      count: orders.filter((o) => paymentState(o) === 'Refund due').length,
+      tone: 'danger',
+      to: '/all-orders',
+    },
     { label: 'New orders to pack', count: orders.filter((o) => o.status === 'New').length, tone: 'primary', to: '/all-orders' },
     {
       label: 'Missing items reported',
@@ -58,7 +75,10 @@ export default function DashboardScreen() {
         <Txt variant="caption" tone="muted">
           {STORE_NAME} · {today}
         </Txt>
-        <Txt variant="h1">Dashboard</Txt>
+        <Row>
+          <Txt variant="h1">Dashboard</Txt>
+          <NoticeBell />
+        </Row>
       </View>
 
       <View style={styles.kpis}>
@@ -91,16 +111,32 @@ export default function DashboardScreen() {
       </Card>
 
       <Card style={styles.section}>
+        <Txt variant="label">Latest transactions</Txt>
+        {transactions.slice(0, 5).map((p) => (
+          <TransactionRow
+            key={p.id}
+            item={p}
+            customer={findOrder(p.orderNo)?.customer}
+            onPress={() => router.push({ pathname: '/bill/[no]', params: { no: p.orderNo } })}
+          />
+        ))}
+        <Row>
+          <Button label="All payments" variant="secondary" style={styles.grow} onPress={() => go('/payments')} />
+          <Button label="New bill" icon="add" style={styles.grow} onPress={() => go('/new-bill')} />
+        </Row>
+      </Card>
+
+      <Card style={styles.section}>
         <Txt variant="label">Latest orders</Txt>
         {orders.slice(0, 5).map((o) => (
           <Pressable key={o.no} accessibilityRole="button" onPress={() => go('/all-orders')} style={styles.row}>
             <Row>
               <View style={styles.grow}>
                 <Txt variant="small">
-                  {o.no} · {o.customer}
+                  {`${o.no} · ${tl(o.customer)}`}
                 </Txt>
                 <Txt variant="caption" tone="muted">
-                  {rs(orderTotal(o))} · {o.paidOnline ? 'Paid online' : 'Cash on delivery'}
+                  {`${rs(orderTotal(o))} · ${tl(paymentState(o))}`}
                 </Txt>
               </View>
               <Pill label={o.status} tone={o.status === 'Failed' ? 'danger' : o.status === 'Cancelled' ? 'neutral' : 'primary'} />

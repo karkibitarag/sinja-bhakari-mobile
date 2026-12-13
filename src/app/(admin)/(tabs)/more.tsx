@@ -29,6 +29,7 @@ export default function MoreScreen() {
         Sales and customers
       </Txt>
       <Card style={styles.group}>
+        {link('orders', 'Bills', '/bills')}
         {link('reports', 'Reports', '/reports')}
         {link('customers', 'Customers', '/customers')}
       </Card>
@@ -61,9 +62,11 @@ export default function MoreScreen() {
             value={festival}
             onValueChange={setFestival}
             trackColor={{ false: t.backgroundSelected, true: t.primary }}
-            thumbColor={t.backgroundElement}
+            thumbColor={t.onPrimary}
           />
         </Row>
+        {link('delivery', 'Store rules', '/store-rules')}
+        {link('account', 'Employees', '/employees')}
         {link('settings', 'Settings', '/settings')}
       </Card>
     </ScrollView>

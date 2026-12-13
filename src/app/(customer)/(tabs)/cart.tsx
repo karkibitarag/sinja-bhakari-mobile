@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { iconOf } from '@/components/department-icons';
+import { OrderCosts, StoreRulesNotice } from '@/components/order-costs';
 import {
   AmountButton,
   AppBar,
@@ -16,17 +17,17 @@ import {
   Txt,
   useTokens,
 } from '@/components/ui/kit';
-import { findProduct } from '@/data/mock';
 import { useCart } from '@/lib/cart';
 import { rs } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 import { useOperations } from '@/lib/operations';
 
+// The cart: change quantities, see the total, go to checkout. Guests can use it too.
 export default function CartScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { lines, setQty, total, subtotal, discount, couponCode, count, hasUnavailable, isAvailable } = useCart();
-  const { priceOf, stock } = useOperations();
+  const { lines, setQty, total, subtotal, discount, delivery, couponCode, count, hasUnavailable, isAvailable } = useCart();
+  const { findProduct, priceOf, stock, rules } = useOperations();
   const { t: tl } = useLanguage();
 
   if (lines.length === 0) {
@@ -101,22 +102,14 @@ export default function CartScreen() {
         <Txt variant="label" style={styles.heading}>
           Order summary
         </Txt>
-        <Row>
-          <Txt variant="small" tone="muted">
-            Item total
-          </Txt>
-          <Txt variant="small">{rs(subtotal)}</Txt>
-        </Row>
-        {couponCode ? (
-          <Row>
-            <Txt variant="small" tone="muted">
-              {tl('Coupon {code}', { code: couponCode })}
-            </Txt>
-            <Txt variant="small" tone="primary">
-              {`− ${rs(discount)}`}
-            </Txt>
-          </Row>
-        ) : null}
+        <StoreRulesNotice />
+        <OrderCosts
+          subtotal={subtotal}
+          discount={discount}
+          delivery={delivery}
+          coupon={couponCode}
+          showFree={rules.deliveryCharge > 0}
+        />
         <AmountButton amount={rs(total)} label="Checkout" disabled={hasUnavailable} onPress={() => router.push('/checkout')} />
       </Sheet>
     </View>

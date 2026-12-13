@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppBar, Button, Card, Field, Pill, RadioRow, Row, Txt, useTokens } from '@/components/ui/kit';
-import { products } from '@/data/mock';
 import { useOperations } from '@/lib/operations';
 
-// Purchase orders to suppliers. Receiving one adds the quantity to stock and writes it to the log.
+// Purchase orders to suppliers, for products already in the list (a new one is added under Products). Receiving one adds the quantity to stock and writes it to the log.
 export default function AdminPurchasesScreen() {
   const t = useTokens();
-  const { purchases, addPurchase, receivePurchase } = useOperations();
+  const { products, purchases, addPurchase, receivePurchase } = useOperations();
   const [supplier, setSupplier] = useState('');
   const [productId, setProductId] = useState(products[0]?.id ?? '');
   const [qty, setQty] = useState('');

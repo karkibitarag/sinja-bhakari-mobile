@@ -1,30 +1,65 @@
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LanguageSwitch } from '@/components/language-switch';
 import { GmailField, MethodSwitch, PhoneField, type SignInMethod } from '@/components/sign-in-method';
-import { Button, Sheet, Txt } from '@/components/ui/kit';
+import { Banner, Button, Field, Sheet, Txt } from '@/components/ui/kit';
 import { STORE_NAME } from '@/constants/store';
 import { Colors } from '@/constants/theme';
 import { useSession } from '@/lib/session';
+import { toStoreError } from '@/lib/store/errors';
 import { isGmail, isNepaliMobile } from '@/lib/validate';
 
 // The header keeps the same deep green in light and dark.
 const HEADER = Colors.light.primary;
 
-// The first screen when the app opens: sign in with a Nepali mobile number or Gmail, or look around first.
+// The first screen when the app opens. Top to bottom:
+//   1. English or Nepali
+//   2. customer sign-in, with a code sent to a Nepali mobile number or Gmail -> the shop
+//   3. create an account, or look around first
+//   4. store employees go to their own sign-in -> staff or admin area
 export default function SignInScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
-  const { signInAs } = useSession();
-  const { next = '' } = useLocalSearchParams<{ next?: string }>();
+  const { sendCode, signInCustomer, browseAsGuest } = useSession();
+  const { next = '', changed } = useLocalSearchParams<{ next?: string; changed?: string }>();
   const [method, setMethod] = useState<SignInMethod>('phone');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState<'password' | 'code' | null>(null);
+  const [error, setError] = useState('');
   const valid = method === 'phone' ? isNepaliMobile(phone) : isGmail(email);
+
+  const to = method === 'phone' ? { phone } : { email: email.trim().toLowerCase() };
+
+  const signIn = async () => {
+    setBusy('password');
+    setError('');
+    try {
+      await signInCustomer(to, password);
+      router.replace((next || '/') as Href); // back to checkout, when that is where the guest came from
+    } catch (problem) {
+      setError(toStoreError(problem).text);
+      setBusy(null);
+    }
+  };
+
+  const send = async () => {
+    setBusy('code');
+    setError('');
+    try {
+      await sendCode(to);
+      router.push({ pathname: '/verify', params: { ...to, next } });
+    } catch (problem) {
+      setError(toStoreError(problem).text);
+    }
+    setBusy(null);
+  };
 
   return (
     <View style={[styles.fill, { backgroundColor: HEADER }]}>
@@ -35,7 +70,10 @@ export default function SignInScreen() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         bounces={false}>
-        <View style={[styles.hero, { paddingTop: insets.top + 24 }]}>
+        <View style={[styles.hero, { paddingTop: insets.top + 12 }]}>
+          <View style={styles.language}>
+            <LanguageSwitch />
+          </View>
           <Txt variant="label" tone="onPrimary">
             {STORE_NAME}
           </Txt>
@@ -62,15 +100,45 @@ export default function SignInScreen() {
           ) : (
             <GmailField value={email} onChange={setEmail} />
           )}
+          <Field
+            label="Password"
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="current-password"
+            value={password}
+            onChangeText={setPassword}
+          />
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={10}
+            onPress={() => {
+              setPassword('');
+              setError('');
+              router.push({ pathname: '/forgot-password', params: { method, next } });
+            }}
+            style={styles.forgot}>
+            <Txt variant="label" tone="primary">
+              Forgot password?
+            </Txt>
+          </Pressable>
+          {changed ? <Banner>Your password was changed. Sign in with the new one.</Banner> : null}
+          {error ? (
+            <Txt variant="small" tone="danger" accessibilityRole="alert">
+              {error}
+            </Txt>
+          ) : null}
           <Button
-            label="signin.send"
-            disabled={!valid}
-            onPress={() =>
-              router.push({
-                pathname: '/verify',
-                params: method === 'phone' ? { phone, next } : { email: email.trim().toLowerCase(), next },
-              })
-            }
+            label="Sign in"
+            disabled={!valid || password === '' || busy === 'code'}
+            loading={busy === 'password'}
+            onPress={() => void signIn()}
+          />
+          <Button
+            label="Sign in with a code"
+            variant="secondary"
+            disabled={!valid || busy === 'password'}
+            loading={busy === 'code'}
+            onPress={() => void send()}
           />
 
           <Pressable
@@ -87,22 +155,20 @@ export default function SignInScreen() {
           </Pressable>
 
           <View style={styles.footer}>
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={12}
+            <Button
+              label="Browse the shop first"
+              variant="ghost"
               onPress={() => {
-                signInAs('guest');
+                browseAsGuest();
                 router.replace('/');
-              }}>
-              <Txt variant="label" tone="primary">
-                Browse the shop first
-              </Txt>
-            </Pressable>
-            <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/staff-sign-in')}>
-              <Txt variant="label" tone="muted">
-                Staff sign in
-              </Txt>
-            </Pressable>
+              }}
+            />
+            <Button
+              label="Store employee sign in"
+              icon="customers"
+              variant="secondary"
+              onPress={() => router.push('/staff-sign-in')}
+            />
           </View>
         </Sheet>
       </ScrollView>
@@ -114,6 +180,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { flexGrow: 1 },
   hero: { alignItems: 'center', paddingHorizontal: 24, gap: 8, paddingBottom: 28, overflow: 'hidden' },
+  language: { width: 200, marginBottom: 8 },
   headline: { textAlign: 'center', maxWidth: 300 },
   photos: { height: 148, width: '100%', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   photo: { position: 'absolute', width: 124, height: 124, borderRadius: 24 },
@@ -121,6 +188,7 @@ const styles = StyleSheet.create({
   right: { transform: [{ translateX: 108 }, { translateY: 12 }, { rotate: '10deg' }] },
   middle: { width: 148, height: 148, borderRadius: 28, borderWidth: 4 },
   sheet: { flexGrow: 1 },
+  forgot: { alignSelf: 'flex-end' },
   linkRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 4 },
-  footer: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, marginTop: 'auto', paddingTop: 16 },
+  footer: { gap: 4, marginTop: 'auto', paddingTop: 8 },
 });

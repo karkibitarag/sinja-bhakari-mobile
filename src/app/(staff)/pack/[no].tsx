@@ -4,12 +4,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Icon } from '@/components/ui/icon';
 import { AppBar, Banner, BottomBar, Button, Card, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
+import { useLanguage } from '@/lib/language';
 import { useOperations } from '@/lib/operations';
 
 // The checklist for one order. Ticks and missing items are saved to the order straight away.
+// Missing items are not charged. Marking the order packed gives it its bill number.
 export default function PackOrderScreen() {
   const router = useRouter();
   const t = useTokens();
+  const { t: tl } = useLanguage();
   const { no = '' } = useLocalSearchParams<{ no: string }>();
   const { findOrder, setItemPacked, reportMissing, markPacked } = useOperations();
   const [reporting, setReporting] = useState(false);
@@ -25,7 +28,8 @@ export default function PackOrderScreen() {
   }
 
   const open = order.status === 'New';
-  const allPacked = order.items.every((i) => i.packed);
+  // Every item is either packed or reported missing, and there is something to deliver.
+  const allPacked = order.items.every((i) => i.packed || i.missing) && order.items.some((i) => i.packed);
   const packedCount = order.items.filter((i) => i.packed).length;
 
   return (
@@ -41,7 +45,7 @@ export default function PackOrderScreen() {
 
         {!open ? (
           <Txt variant="small" tone="muted">
-            This order is already {order.status.toLowerCase()}.
+            {tl('This order is already: {status}', { status: tl(order.status) })}
           </Txt>
         ) : (
           <Txt variant="small" tone="muted">
@@ -114,7 +118,7 @@ export default function PackOrderScreen() {
       <BottomBar>
         <Row>
           <Txt variant="small" tone="muted">
-            {packedCount} of {order.items.length} packed
+            {tl('{done} of {all} packed', { done: packedCount, all: order.items.length })}
           </Txt>
           <Button
             label="Mark packed"

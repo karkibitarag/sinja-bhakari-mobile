@@ -1,0 +1,10 @@
+# Settings for the Supabase command line tool. See docs/BACKEND.md, "Server functions".
+project_id = "sinja-bhakari"
+
+# These two check the caller themselves: "push" is called by the database, and "wallet" is also opened by the
+# customer's browser when eSewa or Khalti sends them back.
+[functions.push]
+verify_jwt = false
+
+[functions.wallet]
+verify_jwt = false

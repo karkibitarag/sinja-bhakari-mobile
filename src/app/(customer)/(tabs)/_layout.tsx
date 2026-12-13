@@ -4,6 +4,7 @@ import { PillTabBar, tabIcon } from '@/components/tab-bar';
 import { useCart } from '@/lib/cart';
 import { useLanguage } from '@/lib/language';
 
+// The customer's five tabs. The Cart tab shows how many items are in the cart.
 export default function CustomerTabs() {
   const { count } = useCart();
   const { t: tr } = useLanguage();

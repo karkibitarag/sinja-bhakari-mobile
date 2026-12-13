@@ -2,17 +2,20 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { AppBar, Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
+import { orderTotal } from '@/lib/billing';
 import { rs } from '@/lib/format';
-import { orderTotal, useOperations } from '@/lib/operations';
+import { useLanguage } from '@/lib/language';
+import { useOperations } from '@/lib/operations';
 
 // Customers, built from their orders. Blocking asks for a second tap, and blocked customers cannot place new orders.
 export default function AdminCustomersScreen() {
   const t = useTokens();
+  const { t: tl } = useLanguage();
   const { orders, blocked, setBlocked } = useOperations();
   const [pending, setPending] = useState<string | null>(null);
 
   const byPhone = new Map<string, { name: string; phone: string; count: number; spent: number }>();
-  for (const o of orders) {
+  for (const o of orders.filter((order) => order.channel === 'app')) {
     const entry = byPhone.get(o.phone) ?? { name: o.customer, phone: o.phone, count: 0, spent: 0 };
     entry.count += 1;
     if (o.status === 'Delivered') entry.spent += orderTotal(o);
@@ -33,7 +36,7 @@ export default function AdminCustomersScreen() {
                 <View style={styles.grow}>
                   <Txt variant="label">{c.name}</Txt>
                   <Txt variant="caption" tone="muted">
-                    {c.phone} · {c.count} orders · {rs(c.spent)} delivered
+                    {`${c.phone} · ${tl('{count} orders · {amount} delivered', { count: c.count, amount: rs(c.spent) })}`}
                   </Txt>
                 </View>
                 {isBlocked ? <Pill label="Blocked" tone="danger" /> : null}
@@ -65,7 +68,7 @@ export default function AdminCustomersScreen() {
                     value={false}
                     onValueChange={() => setPending(c.phone)}
                     trackColor={{ false: t.backgroundSelected, true: t.danger }}
-                    thumbColor={t.backgroundElement}
+                    thumbColor={t.onPrimary}
                   />
                 </Row>
               )}

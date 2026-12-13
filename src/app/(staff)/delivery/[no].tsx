@@ -1,22 +1,32 @@
 import { useState } from 'react';
 import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Icon } from '@/components/ui/icon';
+import { DeliveryPhoto } from '@/components/delivery-photo';
 import { AppBar, BottomBar, Button, Card, Pill, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
+import { cashToCollect, paymentState, paymentTone } from '@/lib/billing';
 import { rs } from '@/lib/format';
-import { failReasons, orderTotal, riders, useOperations, type ProofKind } from '@/lib/operations';
+import { useLanguage } from '@/lib/language';
+import { failReasons, useOperations, type PickedPhoto, type ProofKind } from '@/lib/operations';
+import { pickPhoto } from '@/lib/photo';
+import { toStoreError } from '@/lib/store/errors';
 
 type Sheet = null | 'proof' | 'fail';
 
+// One delivery, for the rider: who, where, what, how much cash to take, and the result.
 export default function DeliveryDetailScreen() {
   const router = useRouter();
   const t = useTokens();
+  const { t: tl } = useLanguage();
   const { no = '' } = useLocalSearchParams<{ no: string }>();
-  const { findOrder, startDelivery, markDelivered, markFailed, assignRider } = useOperations();
+  const { findOrder, riders, startDelivery, markDelivered, markFailed, reschedule, assignRider } = useOperations();
   const order = findOrder(no);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [proof, setProof] = useState<ProofKind>('Photo');
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const [reason, setReason] = useState(failReasons[0]);
 
   if (!order) {
@@ -28,8 +38,32 @@ export default function DeliveryDetailScreen() {
     );
   }
 
-  const total = orderTotal(order);
+  const cash = cashToCollect(order);
+  const payment = paymentState(order);
   const riding = order.status === 'Out for delivery';
+
+  const take = async (from: 'camera' | 'library') => {
+    setError('');
+    try {
+      setPhoto((await pickPhoto(from)) ?? photo);
+    } catch (problem) {
+      setError(toStoreError(problem).text);
+    }
+  };
+
+  // The sheet stays open until the photo is stored, so nothing is lost on a bad connection.
+  const confirm = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await markDelivered(order.no, proof, photo ?? undefined);
+      setSheet(null);
+    } catch (problem) {
+      const why = toStoreError(problem);
+      setError(tl(why.text, why.vars));
+    }
+    setSaving(false);
+  };
 
   return (
     <View style={styles.fill}>
@@ -55,10 +89,12 @@ export default function DeliveryDetailScreen() {
           <Txt variant="small">{order.address}</Txt>
         </Card>
 
-        <View style={[styles.map, { backgroundColor: t.backgroundSelected, borderColor: t.border }]}>
-          <Icon name="map" size={28} color={t.textSecondary} />
-          <Txt variant="caption">Map preview</Txt>
-        </View>
+        <Button
+          label="Open in Maps"
+          icon="map"
+          variant="secondary"
+          onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`)}
+        />
 
         <Card>
           <Txt variant="caption" tone="muted">
@@ -67,7 +103,7 @@ export default function DeliveryDetailScreen() {
           {order.items.map((item) => (
             <Row key={item.id}>
               <Txt variant="small">
-                {item.qty} × {item.name}
+                {`${item.qty} × ${item.name}`}
               </Txt>
               {item.missing ? <Pill label="Missing" tone="danger" /> : null}
             </Row>
@@ -76,6 +112,11 @@ export default function DeliveryDetailScreen() {
 
         <Card style={styles.gap}>
           <Txt variant="label">Rider</Txt>
+          {order.status === 'Packed' && riders.length === 0 ? (
+            <Txt variant="small" tone="muted">
+              No staff accounts yet.
+            </Txt>
+          ) : null}
           {order.status === 'Packed' ? (
             riders.map((name) => (
               <RadioRow
@@ -96,9 +137,7 @@ export default function DeliveryDetailScreen() {
           <Txt variant="small" tone="muted">
             {order.items.length} items
           </Txt>
-          <Txt variant="small" tone="muted">
-            {order.paidOnline ? 'Paid online' : 'Cash on delivery'}
-          </Txt>
+          <Pill label={payment} tone={paymentTone[payment]} />
         </Row>
 
         {order.note ? (
@@ -114,8 +153,9 @@ export default function DeliveryDetailScreen() {
           <Card>
             <Txt variant="label">Delivered</Txt>
             <Txt variant="small" tone="muted">
-              Proof: {order.proof ?? 'none'}
+              {tl('Proof: {proof}', { proof: tl(order.proof ?? 'none') })}
             </Txt>
+            <DeliveryPhoto order={order} />
           </Card>
         ) : null}
 
@@ -125,6 +165,7 @@ export default function DeliveryDetailScreen() {
             <Txt variant="small" tone="muted">
               {order.failReason}
             </Txt>
+            <Button label="Deliver again" variant="secondary" onPress={() => reschedule(order.no)} />
           </Card>
         ) : null}
       </Screen>
@@ -133,7 +174,11 @@ export default function DeliveryDetailScreen() {
         <BottomBar>
           <Row>
             <Txt variant="label">
-              {order.paidOnline ? 'Paid online, no cash' : `Cash to collect ${rs(total)}`}
+              {cash > 0
+                ? tl('Cash to collect {amount}', { amount: rs(cash) })
+                : payment === 'To check'
+                  ? 'Online payment is being checked. Ask the store before you leave.'
+                  : 'Already paid. Do not take cash.'}
             </Txt>
           </Row>
           {order.status === 'Packed' ? (
@@ -157,14 +202,34 @@ export default function DeliveryDetailScreen() {
           {sheet === 'proof' ? (
             <>
               <Txt variant="h2">Proof of delivery</Txt>
-              <RadioRow label="Photo" selected={proof === 'Photo'} onPress={() => setProof('Photo')} />
-              <RadioRow label="Customer signature" selected={proof === 'Signature'} onPress={() => setProof('Signature')} />
+              <RadioRow
+                label="Photo"
+                description="The bags at the door. The customer sees it on their order."
+                selected={proof === 'Photo'}
+                onPress={() => setProof('Photo')}
+              />
+              <RadioRow
+                label="Handed over without a photo"
+                selected={proof === 'Handed over'}
+                onPress={() => setProof('Handed over')}
+              />
+              {proof === 'Photo' ? (
+                <>
+                  {photo ? <Image source={{ uri: photo.uri }} style={styles.photo} contentFit="cover" /> : null}
+                  <Button label={photo ? 'Take another photo' : 'Take photo'} icon="photo" variant="secondary" onPress={() => void take('camera')} />
+                  {photo ? null : <Button label="Choose photo" variant="ghost" onPress={() => void take('library')} />}
+                </>
+              ) : null}
+              {error ? (
+                <Txt variant="small" tone="danger" accessibilityRole="alert">
+                  {error}
+                </Txt>
+              ) : null}
               <Button
                 label="Confirm delivered"
-                onPress={() => {
-                  markDelivered(order.no, proof);
-                  setSheet(null);
-                }}
+                disabled={proof === 'Photo' && !photo}
+                loading={saving}
+                onPress={() => void confirm()}
               />
             </>
           ) : (
@@ -194,7 +259,7 @@ const styles = StyleSheet.create({
   gap: { gap: 8 },
   grow: { flex: 1 },
   call: { minHeight: 40, paddingHorizontal: 16 },
-  map: { gap: 6, height: 120, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  photo: { width: '100%', height: 180, borderRadius: 12 },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
   sheet: { padding: 16, paddingBottom: 32, gap: 12, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
 });

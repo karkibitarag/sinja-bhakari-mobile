@@ -1,5 +1,8 @@
-// Sample data for the interface stage. This file is replaced by the database
-// later, so screens should only read from it through the helpers below.
+// The store's departments, and the products the app starts with.
+//   Departments  used as they are, in demo mode and live.
+//   Products     the demo catalogue. Live, the list comes from the database, where admins add new ones;
+//                this file then only supplies the photos that ship with the app.
+// Screens get products from useOperations(), not from here, so they always see new ones.
 import type { ImageSourcePropType } from 'react-native';
 
 export type Product = {
@@ -11,7 +14,7 @@ export type Product = {
   stock: number;
   description: string;
   licensePending?: boolean; // dairy and other licensed items: shown as not available yet
-  image?: ImageSourcePropType; // photos from the repo; others show a placeholder
+  image?: ImageSourcePropType; // without a photo, the department's icon is shown
 };
 
 // Department store structure, from the company's objects clause (MOA clause 5).
@@ -64,6 +67,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 30,
     description: 'Picked fresh from local farms. Sold by weight.',
+    image: require('@/assets/images/products/p-tomato.jpg'),
   },
   {
     id: 'p-potato',
@@ -73,6 +77,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 50,
     description: 'Firm local potatoes. Sold by weight.',
+    image: require('@/assets/images/products/p-potato.jpg'),
   },
   {
     id: 'p-milk-full',
@@ -103,6 +108,7 @@ export const products: Product[] = [
     stock: 10,
     description: 'Dairy needs a licence before we can deliver it.',
     licensePending: true,
+    image: require('@/assets/images/products/p-milk-powder.jpg'),
   },
   {
     id: 'p-bread',
@@ -142,6 +148,7 @@ export const products: Product[] = [
     category: 'Grains & Pulses',
     stock: 3,
     description: 'Split red lentils, 1 kg pack.',
+    image: require('@/assets/images/products/p-lentils.jpg'),
   },
   {
     id: 'p-chips',
@@ -151,6 +158,7 @@ export const products: Product[] = [
     category: 'Snacks & Biscuits',
     stock: 40,
     description: 'Salted potato chips, 50 g pack.',
+    image: require('@/assets/images/products/p-chips.jpg'),
   },
   {
     id: 'p-water',
@@ -160,6 +168,7 @@ export const products: Product[] = [
     category: 'Water & Juice',
     stock: 60,
     description: 'Packaged drinking water, 1 litre bottle.',
+    image: require('@/assets/images/products/p-water.jpg'),
   },
   {
     id: 'p-soap',
@@ -169,6 +178,7 @@ export const products: Product[] = [
     category: 'Soap & Detergent',
     stock: 40,
     description: 'Mild bath soap, 100 g bar.',
+    image: require('@/assets/images/products/p-soap.jpg'),
   },
   {
     id: 'p-detergent',
@@ -178,6 +188,7 @@ export const products: Product[] = [
     category: 'Soap & Detergent',
     stock: 14,
     description: 'Washing powder for clothes, 1 kg pack.',
+    image: require('@/assets/images/products/p-detergent.jpg'),
   },
   {
     id: 'p-toothpaste',
@@ -187,6 +198,7 @@ export const products: Product[] = [
     category: 'Oral Care',
     stock: 22,
     description: 'Fluoride toothpaste, 150 g tube.',
+    image: require('@/assets/images/products/p-toothpaste.jpg'),
   },
   {
     id: 'p-pen',
@@ -196,6 +208,7 @@ export const products: Product[] = [
     category: 'Stationery',
     stock: 25,
     description: 'Blue ballpoint pens, pack of 10.',
+    image: require('@/assets/images/products/p-pen.jpg'),
   },
   {
     id: 'p-drill',
@@ -205,6 +218,7 @@ export const products: Product[] = [
     category: 'Hardware',
     stock: 4,
     description: 'Variable speed electric drill for home use.',
+    image: require('@/assets/images/products/p-drill.jpg'),
   },
   {
     id: 'p-football',
@@ -214,6 +228,7 @@ export const products: Product[] = [
     category: 'Sports Goods',
     stock: 6,
     description: 'Size 5 training football.',
+    image: require('@/assets/images/products/p-football.jpg'),
   },
   {
     id: 'p-jumla-apple',
@@ -233,6 +248,7 @@ export const products: Product[] = [
     category: 'Local Grains & Millets',
     stock: 25,
     description: 'Red mountain rice from Jumla, Karnali. Sample price, to be set with the grower.',
+    image: require('@/assets/images/products/p-marshi-rice.jpg'),
   },
   {
     id: 'p-buckwheat-flour',
@@ -242,6 +258,7 @@ export const products: Product[] = [
     category: 'Local Grains & Millets',
     stock: 20,
     description: 'Stone-ground buckwheat (phapar) flour from the hills of Karnali.',
+    image: require('@/assets/images/products/p-buckwheat-flour.jpg'),
   },
   {
     id: 'p-finger-millet',
@@ -251,6 +268,7 @@ export const products: Product[] = [
     category: 'Local Grains & Millets',
     stock: 15,
     description: 'Finger millet (kodo) flour, used for dhido and roti.',
+    image: require('@/assets/images/products/p-finger-millet.jpg'),
   },
   {
     id: 'p-barley',
@@ -260,6 +278,7 @@ export const products: Product[] = [
     category: 'Local Grains & Millets',
     stock: 18,
     description: 'Hulled barley (jau) grown at high altitude in Karnali.',
+    image: require('@/assets/images/products/p-barley.jpg'),
   },
   {
     id: 'p-jumla-rajma',
@@ -269,6 +288,7 @@ export const products: Product[] = [
     category: 'Local Pulses & Nuts',
     stock: 12,
     description: 'Red kidney beans grown in Jumla.',
+    image: require('@/assets/images/products/p-jumla-rajma.jpg'),
   },
   {
     id: 'p-walnut',
@@ -278,6 +298,7 @@ export const products: Product[] = [
     category: 'Local Pulses & Nuts',
     stock: 10,
     description: 'Shelled walnuts (okhar) from the hills of Karnali.',
+    image: require('@/assets/images/products/p-walnut.jpg'),
   },
   {
     id: 'p-timur',
@@ -287,6 +308,7 @@ export const products: Product[] = [
     category: 'Local Spices',
     stock: 14,
     description: 'Wild timur pepper from the Karnali hills. Sample price.',
+    image: require('@/assets/images/products/p-timur.jpg'),
   },
   {
     id: 'p-mandarin',
@@ -296,6 +318,7 @@ export const products: Product[] = [
     category: 'Local Fruits',
     stock: 30,
     description: 'Sweet mandarin oranges grown in the mid hills. Sample price.',
+    image: require('@/assets/images/products/p-mandarin.jpg'),
   },
   {
     id: 'p-banana-local',
@@ -305,6 +328,7 @@ export const products: Product[] = [
     category: 'Local Fruits',
     stock: 25,
     description: 'Sweet local bananas. Sample price.',
+    image: require('@/assets/images/products/p-banana-local.jpg'),
   },
   {
     id: 'p-pear',
@@ -314,6 +338,7 @@ export const products: Product[] = [
     category: 'Local Fruits',
     stock: 18,
     description: 'Juicy hill pears. Sample price.',
+    image: require('@/assets/images/products/p-pear.jpg'),
   },
   {
     id: 'p-plum',
@@ -323,6 +348,7 @@ export const products: Product[] = [
     category: 'Local Fruits',
     stock: 14,
     description: 'Seasonal hill plums. Sample price.',
+    image: require('@/assets/images/products/p-plum.jpg'),
   },
   {
     id: 'p-guava',
@@ -332,6 +358,7 @@ export const products: Product[] = [
     category: 'Local Fruits',
     stock: 20,
     description: 'Fresh local guavas. Sample price.',
+    image: require('@/assets/images/products/p-guava.jpg'),
   },
   {
     id: 'p-lapsi',
@@ -341,6 +368,7 @@ export const products: Product[] = [
     category: 'Local Fruits',
     stock: 8,
     description: 'Tangy lapsi fruit from the hills. Sample price.',
+    image: require('@/assets/images/products/p-lapsi.jpg'),
   },
   {
     id: 'p-bayar',
@@ -350,6 +378,7 @@ export const products: Product[] = [
     category: 'Local Fruits',
     stock: 6,
     description: 'Wild Himalayan berries in season. Sample price.',
+    image: require('@/assets/images/products/p-bayar.jpg'),
   },
   {
     id: 'p-kafal',
@@ -359,6 +388,7 @@ export const products: Product[] = [
     category: 'Local Fruits',
     stock: 6,
     description: 'Seasonal kafal berries. Sample price.',
+    image: require('@/assets/images/products/p-kafal.jpg'),
   },
   {
     id: 'p-foxtail',
@@ -368,6 +398,7 @@ export const products: Product[] = [
     category: 'Local Grains & Millets',
     stock: 20,
     description: 'Foxtail millet grain, used for khichdi and porridge. Sample price.',
+    image: require('@/assets/images/products/p-foxtail.jpg'),
   },
   {
     id: 'p-proso',
@@ -377,6 +408,7 @@ export const products: Product[] = [
     category: 'Local Grains & Millets',
     stock: 16,
     description: 'Proso millet grain. Sample price.',
+    image: require('@/assets/images/products/p-proso.jpg'),
   },
   {
     id: 'p-amaranth',
@@ -386,6 +418,7 @@ export const products: Product[] = [
     category: 'Local Grains & Millets',
     stock: 12,
     description: 'Amaranth seed, a traditional hill grain. Sample price.',
+    image: require('@/assets/images/products/p-amaranth.jpg'),
   },
   {
     id: 'p-maize',
@@ -395,6 +428,7 @@ export const products: Product[] = [
     category: 'Local Grains & Millets',
     stock: 40,
     description: 'Stone-ground maize flour. Sample price.',
+    image: require('@/assets/images/products/p-maize.jpg'),
   },
   {
     id: 'p-wheat-local',
@@ -404,6 +438,7 @@ export const products: Product[] = [
     category: 'Local Grains & Millets',
     stock: 35,
     description: 'Whole wheat flour from local fields. Sample price.',
+    image: require('@/assets/images/products/p-wheat-local.jpg'),
   },
   {
     id: 'p-black-soy',
@@ -413,6 +448,7 @@ export const products: Product[] = [
     category: 'Local Pulses & Nuts',
     stock: 10,
     description: 'Black soybean, used for achar and soup. Sample price.',
+    image: require('@/assets/images/products/p-black-soy.jpg'),
   },
   {
     id: 'p-horse-gram',
@@ -422,6 +458,7 @@ export const products: Product[] = [
     category: 'Local Pulses & Nuts',
     stock: 9,
     description: 'Horse gram, a traditional hill pulse. Sample price.',
+    image: require('@/assets/images/products/p-horse-gram.jpg'),
   },
   {
     id: 'p-black-gram',
@@ -431,6 +468,7 @@ export const products: Product[] = [
     category: 'Local Pulses & Nuts',
     stock: 12,
     description: 'Whole black gram dal. Sample price.',
+    image: require('@/assets/images/products/p-black-gram.jpg'),
   },
   {
     id: 'p-chickpea',
@@ -440,6 +478,7 @@ export const products: Product[] = [
     category: 'Local Pulses & Nuts',
     stock: 15,
     description: 'Local chickpeas. Sample price.',
+    image: require('@/assets/images/products/p-chickpea.jpg'),
   },
   {
     id: 'p-field-pea',
@@ -449,6 +488,7 @@ export const products: Product[] = [
     category: 'Local Pulses & Nuts',
     stock: 11,
     description: 'Dried field peas. Sample price.',
+    image: require('@/assets/images/products/p-field-pea.jpg'),
   },
   {
     id: 'p-pigeon-pea',
@@ -458,6 +498,7 @@ export const products: Product[] = [
     category: 'Local Pulses & Nuts',
     stock: 13,
     description: 'Split pigeon pea dal. Sample price.',
+    image: require('@/assets/images/products/p-pigeon-pea.jpg'),
   },
   {
     id: 'p-local-masoor',
@@ -467,6 +508,7 @@ export const products: Product[] = [
     category: 'Local Pulses & Nuts',
     stock: 14,
     description: 'Local split red lentils. Sample price.',
+    image: require('@/assets/images/products/p-local-masoor.jpg'),
   },
   {
     id: 'p-sugar',
@@ -476,6 +518,7 @@ export const products: Product[] = [
     category: 'Spices & Sugar',
     stock: 40,
     description: 'White sugar, 1 kg pack.',
+    image: require('@/assets/images/products/p-sugar.jpg'),
   },
   {
     id: 'p-salt',
@@ -485,6 +528,7 @@ export const products: Product[] = [
     category: 'Spices & Sugar',
     stock: 50,
     description: 'Iodised table salt, 1 kg pack.',
+    image: require('@/assets/images/products/p-salt.jpg'),
   },
   {
     id: 'p-turmeric',
@@ -494,6 +538,7 @@ export const products: Product[] = [
     category: 'Spices & Sugar',
     stock: 25,
     description: 'Ground turmeric, 100 g pack.',
+    image: require('@/assets/images/products/p-turmeric.jpg'),
   },
   {
     id: 'p-moong',
@@ -503,6 +548,7 @@ export const products: Product[] = [
     category: 'Grains & Pulses',
     stock: 15,
     description: 'Split yellow moong dal, 1 kg pack.',
+    image: require('@/assets/images/products/p-moong.jpg'),
   },
   {
     id: 'p-toor',
@@ -512,6 +558,7 @@ export const products: Product[] = [
     category: 'Grains & Pulses',
     stock: 15,
     description: 'Split pigeon pea dal, 1 kg pack.',
+    image: require('@/assets/images/products/p-toor.jpg'),
   },
   {
     id: 'p-semolina',
@@ -521,6 +568,7 @@ export const products: Product[] = [
     category: 'Grains & Pulses',
     stock: 20,
     description: 'Fine semolina, 500 g pack.',
+    image: require('@/assets/images/products/p-semolina.jpg'),
   },
   {
     id: 'p-flattened-rice',
@@ -530,6 +578,7 @@ export const products: Product[] = [
     category: 'Grains & Pulses',
     stock: 18,
     description: 'Flattened rice, 500 g pack.',
+    image: require('@/assets/images/products/p-flattened-rice.jpg'),
   },
   {
     id: 'p-mustard',
@@ -539,6 +588,7 @@ export const products: Product[] = [
     category: 'Cooking Oils',
     stock: 16,
     description: 'Cold-pressed mustard oil, 1 litre bottle.',
+    image: require('@/assets/images/products/p-mustard.jpg'),
   },
   {
     id: 'p-noodles',
@@ -548,6 +598,7 @@ export const products: Product[] = [
     category: 'Instant Food',
     stock: 60,
     description: 'Instant noodles, 75 g pack.',
+    image: require('@/assets/images/products/p-noodles.jpg'),
   },
   {
     id: 'p-onion',
@@ -557,6 +608,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 60,
     description: 'Fresh onions, 1 kg.',
+    image: require('@/assets/images/products/p-onion.jpg'),
   },
   {
     id: 'p-garlic',
@@ -566,6 +618,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 20,
     description: 'Local garlic, 250 g.',
+    image: require('@/assets/images/products/p-garlic.jpg'),
   },
   {
     id: 'p-cauliflower',
@@ -575,6 +628,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 15,
     description: 'Fresh cauliflower.',
+    image: require('@/assets/images/products/p-cauliflower.jpg'),
   },
   {
     id: 'p-cabbage',
@@ -584,6 +638,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 15,
     description: 'Fresh green cabbage.',
+    image: require('@/assets/images/products/p-cabbage.jpg'),
   },
   {
     id: 'p-spinach',
@@ -593,6 +648,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 20,
     description: 'Fresh spinach leaves.',
+    image: require('@/assets/images/products/p-spinach.jpg'),
   },
   {
     id: 'p-carrot',
@@ -602,6 +658,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 25,
     description: 'Fresh carrots, 1 kg.',
+    image: require('@/assets/images/products/p-carrot.jpg'),
   },
   {
     id: 'p-cucumber',
@@ -611,6 +668,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 20,
     description: 'Fresh cucumbers.',
+    image: require('@/assets/images/products/p-cucumber.jpg'),
   },
   {
     id: 'p-bitter-gourd',
@@ -620,6 +678,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 10,
     description: 'Fresh bitter gourd.',
+    image: require('@/assets/images/products/p-bitter-gourd.jpg'),
   },
   {
     id: 'p-ladies-finger',
@@ -629,6 +688,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 12,
     description: 'Fresh ladies finger.',
+    image: require('@/assets/images/products/p-ladies-finger.jpg'),
   },
   {
     id: 'p-brinjal',
@@ -638,6 +698,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 12,
     description: 'Fresh brinjal.',
+    image: require('@/assets/images/products/p-brinjal.jpg'),
   },
   {
     id: 'p-green-peas',
@@ -647,6 +708,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 10,
     description: 'Fresh green peas in the pod.',
+    image: require('@/assets/images/products/p-green-peas.jpg'),
   },
   {
     id: 'p-coriander',
@@ -656,6 +718,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 30,
     description: 'Fresh coriander leaves.',
+    image: require('@/assets/images/products/p-coriander.jpg'),
   },
   {
     id: 'p-radish',
@@ -665,6 +728,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 15,
     description: 'Fresh white radish.',
+    image: require('@/assets/images/products/p-radish.jpg'),
   },
   {
     id: 'p-pumpkin',
@@ -674,6 +738,7 @@ export const products: Product[] = [
     category: 'Vegetables',
     stock: 12,
     description: 'Fresh pumpkin.',
+    image: require('@/assets/images/products/p-pumpkin.jpg'),
   },
   {
     id: 'p-apple',
@@ -693,6 +758,7 @@ export const products: Product[] = [
     category: 'Fruits',
     stock: 12,
     description: 'Fresh pomegranates.',
+    image: require('@/assets/images/products/p-pomegranate.jpg'),
   },
   {
     id: 'p-papaya',
@@ -702,6 +768,7 @@ export const products: Product[] = [
     category: 'Fruits',
     stock: 10,
     description: 'Ripe papaya.',
+    image: require('@/assets/images/products/p-papaya.jpg'),
   },
   {
     id: 'p-grapes',
@@ -711,6 +778,7 @@ export const products: Product[] = [
     category: 'Fruits',
     stock: 14,
     description: 'Fresh green grapes.',
+    image: require('@/assets/images/products/p-grapes.jpg'),
   },
   {
     id: 'p-watermelon',
@@ -720,6 +788,7 @@ export const products: Product[] = [
     category: 'Fruits',
     stock: 8,
     description: 'Sweet watermelon.',
+    image: require('@/assets/images/products/p-watermelon.jpg'),
   },
   {
     id: 'p-mango',
@@ -729,6 +798,7 @@ export const products: Product[] = [
     category: 'Fruits',
     stock: 10,
     description: 'Seasonal mangoes.',
+    image: require('@/assets/images/products/p-mango.jpg'),
   },
   {
     id: 'p-eggs',
@@ -738,6 +808,7 @@ export const products: Product[] = [
     category: 'Meat, Fish & Eggs',
     stock: 40,
     description: 'Farm eggs, one dozen.',
+    image: require('@/assets/images/products/p-eggs.jpg'),
   },
   {
     id: 'p-chicken',
@@ -747,6 +818,7 @@ export const products: Product[] = [
     category: 'Meat, Fish & Eggs',
     stock: 8,
     description: 'Fresh chicken, cut to order.',
+    image: require('@/assets/images/products/p-chicken.jpg'),
   },
   {
     id: 'p-tea',
@@ -756,6 +828,7 @@ export const products: Product[] = [
     category: 'Tea & Coffee',
     stock: 25,
     description: 'Black tea leaves, 250 g pack.',
+    image: require('@/assets/images/products/p-tea.jpg'),
   },
   {
     id: 'p-cola',
@@ -765,6 +838,7 @@ export const products: Product[] = [
     category: 'Soft Drinks',
     stock: 40,
     description: 'Cola drink, 500 ml bottle.',
+    image: require('@/assets/images/products/p-cola.jpg'),
   },
   {
     id: 'p-dish-liquid',
@@ -774,6 +848,7 @@ export const products: Product[] = [
     category: 'Cleaning Supplies',
     stock: 18,
     description: 'Dishwash liquid, 500 ml bottle.',
+    image: require('@/assets/images/products/p-dish-liquid.jpg'),
   },
   {
     id: 'p-tissue',
@@ -783,6 +858,7 @@ export const products: Product[] = [
     category: 'Paper Products',
     stock: 22,
     description: 'Soft tissue roll.',
+    image: require('@/assets/images/products/p-tissue.jpg'),
   },
   {
     id: 'p-hair-oil',
@@ -792,97 +868,6 @@ export const products: Product[] = [
     category: 'Hair & Skin',
     stock: 14,
     description: 'Coconut hair oil, 200 ml bottle.',
-  },
-];
-
-
-
-export function findProduct(id: string): Product | undefined {
-  return products.find((p) => p.id === id);
-}
-
-export type OrderStatus = 'New' | 'Packed' | 'Out for delivery' | 'Delivered';
-
-export type CustomerOrder = {
-  no: string;
-  status: OrderStatus;
-  total: number;
-  placedAt: string;
-  paidOnline: boolean;
-};
-
-export const customerOrders: CustomerOrder[] = [
-  { no: 'KM-482913', status: 'New', total: 300, placedAt: '11 Dec, 09:14', paidOnline: false },
-  { no: 'KM-482801', status: 'Delivered', total: 360, placedAt: '10 Dec, 12:11', paidOnline: false },
-];
-
-export function findCustomerOrder(no: string): CustomerOrder {
-  return customerOrders.find((o) => o.no === no) ?? customerOrders[0];
-}
-
-export type StaffOrder = {
-  no: string;
-  time: string;
-  items: number;
-  total: number;
-  ward: string;
-  status: 'New' | 'Packed';
-};
-
-export const staffOrders: StaffOrder[] = [
-  { no: 'KM-482931', time: '9:40 AM', items: 4, total: 540, ward: 'Ward 4, Kohalpur', status: 'New' },
-  { no: 'KM-482926', time: '9:52 AM', items: 5, total: 760, ward: 'Ward 7, Kohalpur', status: 'New' },
-  { no: 'KM-482924', time: '10:01 AM', items: 2, total: 310, ward: 'Ward 2, Kohalpur', status: 'Packed' },
-];
-
-export type Delivery = {
-  no: string;
-  status: 'On the way' | 'Packed';
-  ward: string;
-  items: number;
-  amount: number;
-  paidOnline: boolean;
-  time: string;
-  customer: string;
-  phone: string;
-  note: string;
-};
-
-export const deliveries: Delivery[] = [
-  {
-    no: 'KM-482903',
-    status: 'On the way',
-    ward: 'Ward 4, Kohalpur, Banke',
-    items: 3,
-    amount: 540,
-    paidOnline: false,
-    time: '9:40 AM',
-    customer: 'Sita Gurung',
-    phone: '+977 98XXXXXXXX',
-    note: 'Gate is blue. Call on arrival.',
-  },
-  {
-    no: 'KM-482907',
-    status: 'Packed',
-    ward: 'Ward 7, Kohalpur, Banke',
-    items: 4,
-    amount: 820,
-    paidOnline: false,
-    time: '10:05 AM',
-    customer: 'Ram Thapa',
-    phone: '+977 98XXXXXXXX',
-    note: 'Second floor, bell says Thapa.',
-  },
-  {
-    no: 'KM-482911',
-    status: 'Packed',
-    ward: 'Ward 2, Kohalpur, Banke',
-    items: 2,
-    amount: 490,
-    paidOnline: true,
-    time: '10:22 AM',
-    customer: 'Maya Shrestha',
-    phone: '+977 98XXXXXXXX',
-    note: 'No note.',
+    image: require('@/assets/images/products/p-hair-oil.jpg'),
   },
 ];

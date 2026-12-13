@@ -4,11 +4,12 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { departmentIcon } from '@/components/department-icons';
+import { NoticeBell } from '@/components/notices';
 import { ProductCard } from '@/components/product-card';
 import { Icon } from '@/components/ui/icon';
 import { Banner, Button, CategoryBubble, IconButton, SearchField, Skeleton, Txt, useTokens } from '@/components/ui/kit';
 import { STORE_NAME, STORE_NAME_NE } from '@/constants/store';
-import { departmentNames, departmentOf, products, type Product } from '@/data/mock';
+import { departmentNames, departmentOf, type Product } from '@/data/mock';
 import { useCart } from '@/lib/cart';
 import { useLanguage } from '@/lib/language';
 import { useOperations } from '@/lib/operations';
@@ -23,7 +24,7 @@ export default function HomeScreen() {
   const t = useTokens();
   const insets = useSafeAreaInsets();
   const { add, qtyOf } = useCart();
-  const { festival } = useOperations();
+  const { products, festival } = useOperations();
   const { t: tr } = useLanguage();
   const { role } = useSession();
   const { profile } = useProfile();
@@ -79,7 +80,12 @@ export default function HomeScreen() {
             </Txt>
           </View>
         </Pressable>
-        <IconButton icon="account" label="Account" onPress={() => router.navigate('/account')} />
+        {/* A guest has no orders to hear about. The Account tab is also in the bar below. */}
+        {role === 'guest' ? (
+          <IconButton icon="account" label="Account" onPress={() => router.navigate('/account')} />
+        ) : (
+          <NoticeBell />
+        )}
       </View>
 
       {festival ? (

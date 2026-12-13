@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-export const unstable_settings = { initialRouteName: '(tabs)' };
+export const unstable_settings = { anchor: '(tabs)' };
 
 // Customer shop: the five tabs, plus the screens pushed on top of them (product, checkout, payment, orders).
 export default function CustomerLayout() {

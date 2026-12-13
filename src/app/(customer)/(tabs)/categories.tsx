@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import { iconOf } from '@/components/department-icons';
 import { Icon } from '@/components/ui/icon';
 import { AppBar, Chip, ProductImage, SearchField, Txt, useTokens } from '@/components/ui/kit';
-import { categoriesOf, departmentNames, departmentOf, products, type Product } from '@/data/mock';
+import { categoriesOf, departmentNames, departmentOf, type Product } from '@/data/mock';
 import { useCart } from '@/lib/cart';
 import { rs } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
@@ -19,7 +19,7 @@ export default function CategoriesScreen() {
   const router = useRouter();
   const t = useTokens();
   const { add } = useCart();
-  const { priceOf, isOnSale, stock } = useOperations();
+  const { products, priceOf, isOnSale, stock } = useOperations();
   const [query, setQuery] = useState('');
   const [department, setDepartment] = useState<string | null>(null);
   const [category, setCategory] = useState<string | null>(null);

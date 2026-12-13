@@ -6,8 +6,13 @@ import { AppBar, Button, Screen, Txt, useTokens } from '@/components/ui/kit';
 import { useLanguage } from '@/lib/language';
 import { useProfile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
+import { toStoreError } from '@/lib/store/errors';
+import { isLive } from '@/lib/supabase';
 
 const CODE_LENGTH = 6;
+
+// Step two of customer sign-in: type the code we sent. A right code opens the shop,
+// or goes back to where the guest was (`next`, for example checkout).
 
 export default function VerifyScreen() {
   const router = useRouter();
@@ -15,8 +20,10 @@ export default function VerifyScreen() {
   const { phone = '', email = '', next = '' } = useLocalSearchParams<{ phone?: string; email?: string; next?: string }>();
   const { t: tr } = useLanguage();
   const { profile, saveProfile } = useProfile();
-  const { signInAs } = useSession();
+  const { sendCode, confirmCode } = useSession();
   const [code, setCode] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState('');
   const [seconds, setSeconds] = useState(30);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -26,6 +33,33 @@ export default function VerifyScreen() {
     const timer = setTimeout(() => setSeconds((s) => s - 1), 1000);
     return () => clearTimeout(timer);
   }, [seconds]);
+
+  const to = email ? { email } : { phone };
+
+  const confirm = async () => {
+    setChecking(true);
+    setError('');
+    try {
+      // Demo only: show the number or Gmail that was typed on the account screen. Live, the account has it.
+      if (!isLive) await saveProfile({ ...profile, phone: phone || profile.phone, email: email || profile.email });
+      await confirmCode(to, code);
+      router.replace((next || '/') as Href);
+    } catch (problem) {
+      setError(toStoreError(problem).text);
+      setCode('');
+      setChecking(false);
+    }
+  };
+
+  const resend = async () => {
+    setSeconds(30);
+    setError('');
+    try {
+      await sendCode(to);
+    } catch (problem) {
+      setError(toStoreError(problem).text);
+    }
+  };
 
   return (
     <Screen>
@@ -68,22 +102,27 @@ export default function VerifyScreen() {
         style={styles.hidden}
       />
 
+      {error ? (
+        <Txt variant="small" tone="danger" accessibilityRole="alert">
+          {error}
+        </Txt>
+      ) : null}
+      {isLive ? null : (
+        <Txt variant="small" tone="muted">
+          Demo: no code is sent. Type any 6 digits.
+        </Txt>
+      )}
       <Button
         label="Verify and continue"
         disabled={code.length !== CODE_LENGTH}
-        onPress={() => {
-          // Keep the number or Gmail that was used, so the account screen shows it.
-          saveProfile({ ...profile, phone: phone || profile.phone, email: email || profile.email });
-          signInAs('customer');
-          // Go back to where the guest was (for example checkout), or to the shop.
-          router.replace((next || '/') as Href);
-        }}
+        loading={checking}
+        onPress={() => void confirm()}
       />
 
       <View style={styles.links}>
         <Pressable
           disabled={seconds > 0}
-          onPress={() => setSeconds(30)}
+          onPress={() => void resend()}
           accessibilityRole="button">
           <Txt variant="label" tone={seconds > 0 ? 'muted' : 'primary'}>
             {seconds > 0 ? tr('Resend code in {seconds}s', { seconds }) : 'Resend code'}

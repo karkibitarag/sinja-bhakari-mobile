@@ -1,15 +1,14 @@
 // Settings shared by the staff and admin screens, laid out as in the Settings design:
 // language, appearance, notification switches, help and contact, then sign out.
-import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
-import { Button, Card, Segmented, Txt, useTokens } from '@/components/ui/kit';
+import { LanguageSwitch } from '@/components/language-switch';
+import { AppBar, Button, Card, Segmented, Txt, useTokens } from '@/components/ui/kit';
+import { STORE_PHONE } from '@/constants/store';
 import { useAppearance } from '@/lib/appearance';
-import { useLanguage, type Lang } from '@/lib/language';
+import { useLanguage } from '@/lib/language';
+import { useOperations } from '@/lib/operations';
 import { useSession } from '@/lib/session';
-
-// The store's main line. The client gives the real number; this one is a placeholder.
-const STORE_PHONE = '+977 01-XXXXXXX';
 
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -22,14 +21,13 @@ function Section({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-export function SettingsPanel({ title }: { title: string }) {
+export function SettingsPanel({ title, showBack = false }: { title: string; showBack?: boolean }) {
   const t = useTokens();
-  const { t: tr, lang, setLang } = useLanguage();
+  const { t: tr } = useLanguage();
   const { mode, setMode } = useAppearance();
   const { signOut } = useSession();
-  const [newOrders, setNewOrders] = useState(true);
-  const [lowStock, setLowStock] = useState(true);
-  const [deliveries, setDeliveries] = useState(true);
+  // Saved with the account, so the choice is the same on every phone this person uses.
+  const { noticeChoice: choice, setNoticeChoice } = useOperations();
 
   const alertRow = (title: string, detail: string, value: boolean, set: (v: boolean) => void) => (
     <View style={styles.alertRow}>
@@ -40,32 +38,26 @@ export function SettingsPanel({ title }: { title: string }) {
         </Txt>
       </View>
       <Switch
+        accessibilityLabel={tr(title)}
         value={value}
         onValueChange={set}
         trackColor={{ false: t.backgroundSelected, true: t.primary }}
-        thumbColor={t.backgroundElement}
+        thumbColor={t.onPrimary}
       />
     </View>
   );
 
   return (
-    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
+    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={[styles.content, showBack && styles.underBar]}>
       <View>
-        <Txt variant="h1">{title}</Txt>
+        {showBack ? <AppBar title={title} /> : <Txt variant="h1">{title}</Txt>}
         <Txt variant="small" tone="muted">
           {tr('Preferences for this store app')}
         </Txt>
       </View>
 
       <Section label={tr('Language')}>
-        <Segmented<Lang>
-          value={lang}
-          options={[
-            { label: 'English', value: 'en' },
-            { label: 'नेपाली', value: 'ne' },
-          ]}
-          onChange={setLang}
-        />
+        <LanguageSwitch />
       </Section>
 
       <Section label={tr('Appearance')}>
@@ -80,13 +72,19 @@ export function SettingsPanel({ title }: { title: string }) {
       </Section>
 
       <Section label={tr('Notifications')}>
-        {alertRow('New orders', tr('When a customer places an order'), newOrders, setNewOrders)}
+        {alertRow('New orders', tr('When a customer orders or pays online'), choice.orders, (orders) =>
+          setNoticeChoice({ ...choice, orders }),
+        )}
         <View style={[styles.divider, { backgroundColor: t.border }]} />
-        {alertRow('Low stock', tr('When an item falls below its minimum'), lowStock, setLowStock)}
+        {alertRow('Low stock', tr('When an item falls below its minimum'), choice.stock, (stock) =>
+          setNoticeChoice({ ...choice, stock }),
+        )}
         <View style={[styles.divider, { backgroundColor: t.border }]} />
-        {alertRow('Delivery updates', tr('When a delivery changes status'), deliveries, setDeliveries)}
+        {alertRow('Delivery updates', tr('When an order is delivered, or could not be'), choice.deliveries, (deliveries) =>
+          setNoticeChoice({ ...choice, deliveries }),
+        )}
         <Txt variant="caption" tone="muted">
-          {tr('Alerts appear inside the app for now. Phone notifications will be added in a later update.')}
+          {tr('They show in the app and, when it is closed, on your phone.')}
         </Txt>
       </Section>
 
@@ -113,6 +111,7 @@ export function SettingsPanel({ title }: { title: string }) {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
+  underBar: { paddingTop: 0 }, // the AppBar leaves its own room at the top
   section: { gap: 12 },
   sectionLabel: { letterSpacing: 0.5 },
   alertRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

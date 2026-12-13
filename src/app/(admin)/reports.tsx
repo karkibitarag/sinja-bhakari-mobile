@@ -1,17 +1,19 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppBar, Card, Row, Txt, useTokens } from '@/components/ui/kit';
+import { allTransactions, methodLabel, moneySummary, orderTotal, paymentMethods } from '@/lib/billing';
 import { rs } from '@/lib/format';
-import { orderTotal, useOperations } from '@/lib/operations';
+import { useOperations } from '@/lib/operations';
 
-// Sales, delivery and stock changes for this session. Export to Excel or PDF comes with the database step.
+// Sales, money by payment method, deliveries, best sellers and stock changes, for the orders on this phone
+// (live, the newest 500).
 export default function AdminReportsScreen() {
   const t = useTokens();
   const { orders, log } = useOperations();
 
   const delivered = orders.filter((o) => o.status === 'Delivered');
   const sales = delivered.reduce((sum, o) => sum + orderTotal(o), 0);
-  const onlineSales = delivered.filter((o) => o.paidOnline).reduce((sum, o) => sum + orderTotal(o), 0);
+  const transactions = allTransactions(orders);
   const cancelled = orders.filter((o) => o.status === 'Cancelled').length;
   const failed = orders.filter((o) => o.status === 'Failed').length;
   const missing = orders.filter((o) => o.items.some((i) => i.missing)).length;
@@ -19,13 +21,17 @@ export default function AdminReportsScreen() {
 
   const byProduct = new Map<string, number>();
   for (const o of delivered) {
-    for (const item of o.items) byProduct.set(item.name, (byProduct.get(item.name) ?? 0) + item.qty * item.price);
+    for (const item of o.items.filter((i) => !i.missing)) byProduct.set(item.name, (byProduct.get(item.name) ?? 0) + item.qty * item.price);
   }
   const top = [...byProduct.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
   const rows: [string, string][] = [
     ['Sales (delivered)', rs(sales)],
-    ['Paid online', rs(onlineSales)],
+    // Received less refunds, for each way of paying
+    ...paymentMethods.map((m): [string, string] => [
+      methodLabel[m],
+      rs(moneySummary(transactions.filter((t) => t.method === m)).net),
+    ]),
     ['Orders', String(orders.length)],
     ['Delivered', `${delivered.length} (${deliveredRate}%)`],
     ['Cancelled', String(cancelled)],

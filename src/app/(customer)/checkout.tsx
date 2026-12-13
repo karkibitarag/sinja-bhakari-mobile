@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { OrderCosts, StoreRulesNotice } from '@/components/order-costs';
 import { AmountButton, AppBar, Banner, BottomBar, Button, Card, Field, RadioRow, Row, Screen, Txt } from '@/components/ui/kit';
 import { useCart } from '@/lib/cart';
-import { orderLinesFrom, useOperations } from '@/lib/operations';
+import { useOperations } from '@/lib/operations';
 import { useLanguage } from '@/lib/language';
 import { rs } from '@/lib/format';
-import { useProfile } from '@/lib/profile';
+import { isComplete, useProfile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
+import { toStoreError } from '@/lib/store/errors';
+import { isOpen } from '@/lib/store/rules';
 
 type Method = 'cod' | 'online';
 
@@ -16,20 +19,50 @@ type Method = 'cod' | 'online';
 // One payment choice: cash on delivery places the order now; online goes to the payment screens.
 export default function CheckoutScreen() {
   const router = useRouter();
-  const { subtotal, discount, total, couponCode, applyCoupon, clearCoupon, substitute, setSubstitute, lines, clear, hasUnavailable } =
+  const { subtotal, discount, delivery, total, toMinimum, couponCode, applyCoupon, clearCoupon, substitute, setSubstitute, note, setNote, lines, clear, hasUnavailable } =
     useCart();
-  const { placeOrder, priceOf, blocked } = useOperations();
+  const { placeOrder, blocked, rules } = useOperations();
   const { profile } = useProfile();
-  const { role } = useSession();
+  const { role, account } = useSession();
   const { t: tr } = useLanguage();
-  const [note, setNote] = useState('');
+  const [placing, setPlacing] = useState(false);
+  const [error, setError] = useState('');
   const [method, setMethod] = useState<Method>('cod');
   const [codeInput, setCodeInput] = useState('');
   const [couponMessage, setCouponMessage] = useState('');
 
   const phone = `+977 ${profile.phone}`;
-  const isBlocked = blocked[phone] ?? false;
-  const cannotOrder = isBlocked || hasUnavailable || lines.length === 0;
+  const guest = role === 'guest';
+  const isBlocked = !guest && (account?.blocked ?? blocked[phone] ?? false);
+  const needsDetails = !guest && !isComplete(profile);
+  const closed = !rules.ordersWhenClosed && !isOpen(rules);
+  const cannotOrder = isBlocked || hasUnavailable || needsDetails || lines.length === 0 || toMinimum > 0 || closed;
+
+  // Guests sign in first and come back here. Paying online has one more screen. Cash is placed now.
+  const next = async () => {
+    if (guest) return router.push({ pathname: '/sign-in', params: { next: '/checkout' } });
+    if (method === 'online') return router.push('/payment');
+    setPlacing(true);
+    setError('');
+    try {
+      const no = await placeOrder({
+        customer: profile.name,
+        phone,
+        address: profile.address,
+        note,
+        method: 'cash',
+        couponCode: couponCode ?? undefined,
+        substitute,
+        lines,
+      });
+      router.replace({ pathname: '/order-placed', params: { no } });
+      clear();
+    } catch (problem) {
+      const why = toStoreError(problem);
+      setError(tr(why.text, why.vars));
+      setPlacing(false);
+    }
+  };
 
   return (
     <View style={styles.fill}>
@@ -47,20 +80,31 @@ export default function CheckoutScreen() {
           </Banner>
         ) : null}
 
+        <StoreRulesNotice />
+
         <Card style={styles.card}>
           <Row>
             <Txt variant="caption" tone="muted">
               {tr('checkout.delivering')}
             </Txt>
-            <Txt variant="label" tone="primary" onPress={() => router.navigate('/account')}>
-              {tr('checkout.change')}
-            </Txt>
+            {guest ? null : (
+              <Txt variant="label" tone="primary" onPress={() => router.navigate('/account')}>
+                {tr('checkout.change')}
+              </Txt>
+            )}
           </Row>
-          <Txt variant="label">{`${profile.name} · ${phone}`}</Txt>
-          <Txt variant="small">{profile.address}</Txt>
-          <Txt variant="caption" tone="muted">
-            Saved when you created your account
-          </Txt>
+          {guest ? (
+            <Txt variant="small">Sign in to add your delivery address.</Txt>
+          ) : needsDetails ? (
+            <Txt variant="small" tone="danger">
+              Add your name, mobile number and address in Account first.
+            </Txt>
+          ) : (
+            <>
+              <Txt variant="label">{`${profile.name} · ${phone}`}</Txt>
+              <Txt variant="small">{profile.address}</Txt>
+            </>
+          )}
         </Card>
 
         <Field
@@ -133,44 +177,18 @@ export default function CheckoutScreen() {
       </Screen>
 
       <BottomBar>
-        {discount > 0 ? (
-          <Row>
-            <Txt variant="small" tone="muted">
-              {tr('Item total')} {rs(subtotal)}
-            </Txt>
-            <Txt variant="small" tone="primary">
-              {`− ${rs(discount)}`}
-            </Txt>
-          </Row>
+        <OrderCosts subtotal={subtotal} discount={discount} delivery={delivery} showFree={rules.deliveryCharge > 0} />
+        {error ? (
+          <Txt variant="small" tone="danger" accessibilityRole="alert">
+            {error}
+          </Txt>
         ) : null}
         <AmountButton
           amount={rs(total)}
-            label={role === 'guest' ? 'Sign in to place order' : method === 'online' ? tr('checkout.payOnline') : tr('checkout.place')}
-            disabled={cannotOrder}
-            onPress={() => {
-              if (role === 'guest') {
-                router.push({ pathname: '/sign-in', params: { next: '/checkout' } });
-                return;
-              }
-              if (method === 'online') {
-                router.push('/payment');
-                return;
-              }
-              const no = placeOrder({
-                customer: profile.name,
-                phone,
-                address: profile.address,
-                note,
-                paidOnline: false,
-                discount,
-                couponCode: couponCode ?? undefined,
-                substitute,
-                lines: orderLinesFrom(lines, priceOf),
-              });
-              clear();
-              router.push({ pathname: '/order-placed', params: { no } });
-            }}
-          />
+          label={guest ? 'Sign in to place order' : method === 'online' ? 'checkout.payOnline' : 'checkout.place'}
+          disabled={cannotOrder || placing}
+          onPress={() => void next()}
+        />
       </BottomBar>
     </View>
   );

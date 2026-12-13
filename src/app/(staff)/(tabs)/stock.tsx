@@ -2,15 +2,16 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
-import { products, type Product } from '@/data/mock';
 import { rs } from '@/lib/format';
-import { LOW_STOCK, useOperations } from '@/lib/operations';
+import { useLanguage } from '@/lib/language';
+import { LOW_STOCK, useOperations, type Product } from '@/lib/operations';
 
 // One Stock screen with two sections: products to reorder first, then everything else in stock.
 export default function StaffStockScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { stock, prices } = useOperations();
+  const { t: tl } = useLanguage();
+  const { products, stock, priceOf } = useOperations();
 
   const low = products.filter((p) => (stock[p.id] ?? 0) <= LOW_STOCK);
   const inStock = products.filter((p) => (stock[p.id] ?? 0) > LOW_STOCK);
@@ -22,7 +23,7 @@ export default function StaffStockScreen() {
         <View style={styles.info}>
           <Txt variant="label">{product.name}</Txt>
           <Txt variant="caption" tone="muted">
-            {count} left · {rs(prices[product.id] ?? product.price)}
+            {`${tl('{count} left', { count })} · ${rs(priceOf(product.id))}`}
           </Txt>
         </View>
         {count <= LOW_STOCK ? <Pill label="Low" tone="warning" /> : null}
@@ -46,7 +47,7 @@ export default function StaffStockScreen() {
           <Pill label={`${low.length}`} tone={low.length ? 'warning' : 'neutral'} />
         </Row>
         <Txt variant="caption" tone="muted">
-          {LOW_STOCK} or fewer left. Reorder these.
+          {tl('{count} or fewer left. Reorder these.', { count: LOW_STOCK })}
         </Txt>
         {low.length === 0 ? (
           <Txt variant="small" tone="muted">

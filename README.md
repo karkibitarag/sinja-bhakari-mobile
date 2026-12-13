@@ -1,56 +1,83 @@
-# Welcome to your Expo app 👋
+# Koseli Mart mobile app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A grocery delivery app for Kohalpur, in English and Nepali. One app, three areas:
 
-## Get started
+| Who | Signs in with | Opens |
+| --- | --- | --- |
+| Customer | Nepali mobile number or Gmail, with a password or a code | Shop, cart, orders, account |
+| Staff | Employee email and password | Packing, stock, deliveries |
+| Admin | Employee email and password | Dashboard, orders, payments, bills, products, reports |
 
-1. Install dependencies
+Built with Expo SDK 58, Expo Router and Supabase.
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Start
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+This opens in **demo mode** with sample data. Any password and any 6-digit code work for a customer. On the employee sign-in,
+`admin@example.com` opens the admin area and any other email opens the staff area, with any password of 6 letters or more.
 
-### Other setup steps
+To use a real database, follow [docs/BACKEND.md](docs/BACKEND.md).
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Where everything is
 
-## Learn more
+```
+src/app/                 every file is a screen (Expo Router)
+  _layout.tsx            fonts, shared data, and which role opens which area
+  (auth)/                sign in, code, create account, employee sign in, reset password
+  (customer)/            shop, product, cart, checkout, online payment, order tracking, account
+  (staff)/               packing list, stock, deliveries
+  (admin)/               dashboard, orders, payments, bills, products, reports and more
 
-To learn more about developing your project with Expo, look at the following resources:
+src/lib/                 the rules, without any screens
+  session.tsx            who is signed in, and their role
+  profile.tsx            the customer's name, phone and address
+  operations.tsx         useOperations(): orders, payments, products and stock for every screen
+  store/types.ts         what an order, a transaction and a product look like
+  store/live.tsx         the real store, in Supabase
+  store/demo.tsx         the sample store, in memory
+  store/errors.ts        database error codes as sentences
+  store/rules.ts         delivery charge, opening hours, automatic wallets
+  billing.ts             totals, balance and payment status
+  print-bill.ts          the printed bill
+  cart.tsx               the shopping cart
+  language.tsx           English and Nepali text
+  photo.ts               take or choose a photo
+  push.ts                notifications on phones (push.web.ts: nothing to do in a browser)
+  wallet.ts              opens eSewa or Khalti and waits for the answer
+  supabase.ts            the connection; decides demo or live
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+src/components/          parts used on several screens; ui/kit.tsx has the buttons, cards and fields
+src/data/mock.ts         departments and the starting products
+src/constants/store.ts   store name, phone, PAN and payment accounts
+supabase/migrations/     the database: tables, rules, functions, starting products
+supabase/functions/      server code that needs secret keys: employees, phone messages, wallets
+assets/images/products/  product photos, with CREDITS.md
+```
 
-## Join the community
+## How one order moves
 
-Join our community of developers creating universal apps.
+1. The customer checks out. The database checks stock and prices, makes the order and takes the items off the shelf.
+2. Staff tick the items and mark the order **Packed**. It gets its bill number. Missing items are not charged.
+3. A rider starts the delivery and marks it **Delivered**, with a photo of the bags or as handed over. Cash still owed is written down as received.
+4. The admin sees each payment as a transaction, confirms online ones, and can print the bill or give a refund.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+At each step the people it matters to get a notification. The database writes it, so it cannot be forgotten.
+
+## Adding things
+
+- **A product:** Admin > Products > Add new product. No code needed.
+- **A department or category:** `src/data/mock.ts`, and its icon in `src/components/department-icons.ts`.
+- **Text:** write it in English on the screen, then add the Nepali under the same words in `src/lib/language.tsx`.
+- **A database change:** a new file in `supabase/migrations/`. Do not edit one that has already been run.
+  Then make the same change in `store/live.tsx` and `store/demo.tsx`.
+
+## Before you finish a change
+
+```bash
+npx tsc --noEmit
+npx expo lint
+```

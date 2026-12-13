@@ -6,21 +6,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { iconOf } from '@/components/department-icons';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { AmountButton, AppBar, Banner, Pill, Row, Screen, Sheet, Stepper, Txt, useTokens } from '@/components/ui/kit';
-import { findProduct } from '@/data/mock';
 import { useCart } from '@/lib/cart';
 import { rs } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 import { useOperations } from '@/lib/operations';
 
+// One product: photo, price, description and how many to add to the cart.
 export default function ProductScreen() {
   const router = useRouter();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const product = findProduct(id);
   const { add } = useCart();
   const t = useTokens();
   const insets = useSafeAreaInsets();
   const { t: tl } = useLanguage();
-  const { priceOf, isOnSale, stock } = useOperations();
+  const { findProduct, priceOf, isOnSale, stock } = useOperations();
+  const product = findProduct(id);
   const [qty, setQty] = useState(1);
 
   if (!product) {

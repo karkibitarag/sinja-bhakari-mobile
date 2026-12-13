@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { NoticeBell } from '@/components/notices';
 import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
-import { groupDigits } from '@/lib/format';
-import { orderTotal, useOperations, type OrderStatus } from '@/lib/operations';
+import { orderTotal } from '@/lib/billing';
+import { rs } from '@/lib/format';
+import { useLanguage } from '@/lib/language';
+import { useOperations, type OrderStatus } from '@/lib/operations';
 
 // The packing queue. Tabs: New, Packed and Out (out for delivery).
 type Tab = 'New' | 'Packed' | 'Out';
@@ -13,6 +16,7 @@ const statusOf: Record<Tab, OrderStatus> = { New: 'New', Packed: 'Packed', Out: 
 export default function StaffOrdersScreen() {
   const router = useRouter();
   const t = useTokens();
+  const { t: tl } = useLanguage();
   const { orders } = useOperations();
   const [tab, setTab] = useState<Tab>('New');
 
@@ -24,7 +28,10 @@ export default function StaffOrdersScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
-      <Txt variant="h1">Orders</Txt>
+      <Row>
+        <Txt variant="h1">Orders</Txt>
+        <NoticeBell />
+      </Row>
 
       <View style={[styles.tabs, { borderBottomColor: t.border }]}>
         {(Object.keys(statusOf) as Tab[]).map((name) => {
@@ -32,7 +39,7 @@ export default function StaffOrdersScreen() {
           return (
             <Pressable key={name} onPress={() => setTab(name)} style={styles.tab} accessibilityRole="tab">
               <Txt variant="label" tone={active ? 'primary' : 'muted'}>
-                {name} ({counts[name]})
+                {`${tl(name)} (${counts[name]})`}
               </Txt>
               <View style={[styles.underline, { backgroundColor: active ? t.primaryText : 'transparent' }]} />
             </Pressable>
@@ -57,7 +64,7 @@ export default function StaffOrdersScreen() {
               </Txt>
             </Row>
             <Txt variant="small" tone="muted">
-              {order.items.length} items · Rs. {groupDigits(orderTotal(order))}
+              {tl('{count} items · {amount}', { count: order.items.length, amount: rs(orderTotal(order)) })}
             </Txt>
             <Txt variant="small">{order.address}</Txt>
             {missing ? <Pill label="Missing item reported" tone="danger" /> : null}

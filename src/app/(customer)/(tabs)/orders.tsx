@@ -1,10 +1,14 @@
 import { GuestGate } from '@/components/guest-gate';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
+import { orderTotal, paymentState } from '@/lib/billing';
 import { rs } from '@/lib/format';
-import { orderTotal, useOperations, type OrderStatus } from '@/lib/operations';
+import { useLanguage } from '@/lib/language';
+import { useOperations, type OrderStatus } from '@/lib/operations';
+import { useProfile } from '@/lib/profile';
+import { isLive } from '@/lib/supabase';
 
 const pillTone: Record<OrderStatus, 'primary' | 'neutral' | 'warning' | 'danger'> = {
   New: 'primary',
@@ -19,11 +23,20 @@ const pillTone: Record<OrderStatus, 'primary' | 'neutral' | 'warning' | 'danger'
 function OrdersScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { orders } = useOperations();
+  const { t: tl } = useLanguage();
+  const { profile } = useProfile();
+  const { orders: all, loading } = useOperations();
+  // Live, the server only sends this customer's orders. The demo has everyone's in memory, so pick by name.
+  const orders = isLive ? all : all.filter((o) => o.channel === 'app' && o.customer === profile.name);
 
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
       <Txt variant="h1">My orders</Txt>
+      {orders.length === 0 ? (
+        <Txt variant="small" tone="muted">
+          {loading ? 'Loading…' : 'Your orders will show here.'}
+        </Txt>
+      ) : null}
 
       {orders.map((order) => (
         <Pressable
@@ -37,14 +50,13 @@ function OrdersScreen() {
             </Row>
             <Row>
               <Txt variant="small" tone="muted">
-                {order.placedAt}
+                {`${order.placedAt} · ${tl(paymentState(order))}`}
               </Txt>
               <Txt variant="label">{rs(orderTotal(order))}</Txt>
             </Row>
           </Card>
         </Pressable>
       ))}
-      <View />
     </ScrollView>
   );
 }

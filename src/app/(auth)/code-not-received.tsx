@@ -2,6 +2,9 @@ import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppBar, Button, Card, Screen, Txt } from '@/components/ui/kit';
+import { STORE_PHONE } from '@/constants/store';
+
+// Help when the sign-in code does not arrive, by SMS or by email.
 
 const phoneSteps = [
   { title: 'Wait a moment', body: 'SMS can take up to two minutes to arrive.' },
@@ -52,7 +55,7 @@ export default function CodeNotReceivedScreen() {
       <Card>
         <Txt variant="label">Number from the store</Txt>
         <Txt variant="body" tone="primary">
-          +977 01-XXXXXXX
+          {STORE_PHONE}
         </Txt>
       </Card>
       <View />
