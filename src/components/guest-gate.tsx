@@ -17,7 +17,7 @@ export function GuestGate({ title, message, children }: PropsWithChildren<{ titl
       <Txt variant="small" tone="muted">
         {message}
       </Txt>
-      <Button label="Sign in with mobile number" onPress={() => router.push('/sign-in')} />
+      <Button label="signin.title" onPress={() => router.push('/sign-in')} />
     </Screen>
   );
 }

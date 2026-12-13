@@ -1,16 +1,14 @@
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
+import { Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
 import { groupDigits, rs } from '@/lib/format';
 import { orderTotal, useOperations } from '@/lib/operations';
-import { useSession } from '@/lib/session';
 
 // Today's rider list: orders packed and ready, or already out for delivery.
 export default function DeliveriesScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { signOut } = useSession();
   const { orders } = useOperations();
 
   const riding = orders.filter((o) => o.status === 'Packed' || o.status === 'Out for delivery');
@@ -18,10 +16,7 @@ export default function DeliveriesScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
-      <Row>
-        <Txt variant="h1">Deliveries</Txt>
-        <Button label="Sign out" variant="danger" style={styles.signOut} onPress={signOut} />
-      </Row>
+      <Txt variant="h1">Deliveries</Txt>
       <Txt variant="small" tone="muted">
         {riding.length} orders · Rs. {groupDigits(toCollect)} to collect
       </Txt>
@@ -60,6 +55,5 @@ export default function DeliveriesScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
-  signOut: { minHeight: 36, paddingHorizontal: 8, borderWidth: 0 },
   card: { gap: 6 },
 });

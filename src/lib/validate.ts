@@ -5,6 +5,11 @@ export function isNepaliMobile(value: string): boolean {
   return /^9[678]\d{8}$/.test(value);
 }
 
+// Customers can sign in with a Gmail address.
+export function isGmail(value: string): boolean {
+  return /^[a-z0-9](\.?[a-z0-9_+-])*@gmail\.com$/i.test(value.trim());
+}
+
 export function isEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }

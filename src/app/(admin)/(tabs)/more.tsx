@@ -1,7 +1,8 @@
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
+import type { IconName } from '@/components/ui/icon';
+import { Card, LinkRow, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
 import { useOperations } from '@/lib/operations';
 
 // Everything that is not a daily task, grouped the way a store owner looks for it.
@@ -11,18 +12,13 @@ export default function MoreScreen() {
   const { festival, setFestival, bulkRequests } = useOperations();
   const go = (path: string) => router.push(path as never);
 
-  const link = (label: string, path: string, count?: number) => (
-    <Pressable key={path} accessibilityRole="button" onPress={() => go(path)} style={styles.row}>
-      <Row>
-        <Txt variant="small" style={styles.grow}>
-          {label}
-        </Txt>
-        {count !== undefined ? <Pill label={String(count)} tone={count > 0 ? 'primary' : 'neutral'} /> : null}
-        <Txt variant="body" tone="muted">
-          ›
-        </Txt>
-      </Row>
-    </Pressable>
+  const link = (icon: IconName, label: string, path: string, count?: number) => (
+    <LinkRow
+      icon={icon}
+      label={label}
+      onPress={() => go(path)}
+      right={count !== undefined ? <Pill label={String(count)} tone={count > 0 ? 'primary' : 'neutral'} /> : null}
+    />
   );
 
   return (
@@ -30,31 +26,31 @@ export default function MoreScreen() {
       <Txt variant="h1">More</Txt>
 
       <Txt variant="caption" tone="muted">
-        SALES AND CUSTOMERS
+        Sales and customers
       </Txt>
       <Card style={styles.group}>
-        {link('Reports', '/reports')}
-        {link('Customers', '/customers')}
+        {link('reports', 'Reports', '/reports')}
+        {link('customers', 'Customers', '/customers')}
       </Card>
 
       <Txt variant="caption" tone="muted">
-        STOCK AND BUYING
+        Stock and buying
       </Txt>
       <Card style={styles.group}>
-        {link('Purchases from suppliers', '/purchases')}
-        {link('Coupons', '/coupons')}
+        {link('purchases', 'Purchases from suppliers', '/purchases')}
+        {link('coupons', 'Coupons', '/coupons')}
       </Card>
 
       <Txt variant="caption" tone="muted">
-        REQUESTS
+        Requests
       </Txt>
-      <Card style={styles.group}>{link('Bulk and event requests', '/bulk', bulkRequests.length)}</Card>
+      <Card style={styles.group}>{link('bulk', 'Bulk and event requests', '/bulk', bulkRequests.length)}</Card>
 
       <Txt variant="caption" tone="muted">
-        STORE
+        Store
       </Txt>
       <Card style={styles.group}>
-        <Row>
+        <Row style={styles.festival}>
           <View style={styles.grow}>
             <Txt variant="small">Festival banner on the home screen</Txt>
             <Txt variant="caption" tone="muted">
@@ -68,7 +64,7 @@ export default function MoreScreen() {
             thumbColor={t.backgroundElement}
           />
         </Row>
-        {link('Settings', '/settings')}
+        {link('settings', 'Settings', '/settings')}
       </Card>
     </ScrollView>
   );
@@ -76,7 +72,7 @@ export default function MoreScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 8 },
-  group: { gap: 4 },
-  row: { paddingVertical: 8 },
+  festival: { minHeight: 60 },
+  group: { paddingVertical: 4, marginBottom: 8, gap: 0 },
   grow: { flex: 1 },
 });

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
+import { Icon } from '@/components/ui/icon';
 import { AppBar, BottomBar, Button, Card, Pill, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
 import { rs } from '@/lib/format';
 import { failReasons, orderTotal, riders, useOperations, type ProofKind } from '@/lib/operations';
@@ -45,6 +46,7 @@ export default function DeliveryDetailScreen() {
             </View>
             <Button
               label="Call"
+              icon="phone"
               variant="secondary"
               style={styles.call}
               onPress={() => Linking.openURL(`tel:${order.phone.replace(/\s/g, '')}`)}
@@ -54,9 +56,8 @@ export default function DeliveryDetailScreen() {
         </Card>
 
         <View style={[styles.map, { backgroundColor: t.backgroundSelected, borderColor: t.border }]}>
-          <Txt variant="caption" tone="muted">
-            Map preview (live map comes with the database step)
-          </Txt>
+          <Icon name="map" size={28} color={t.textSecondary} />
+          <Txt variant="caption">Map preview</Txt>
         </View>
 
         <Card>
@@ -193,7 +194,7 @@ const styles = StyleSheet.create({
   gap: { gap: 8 },
   grow: { flex: 1 },
   call: { minHeight: 40, paddingHorizontal: 16 },
-  map: { height: 120, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  map: { gap: 6, height: 120, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
   sheet: { padding: 16, paddingBottom: 32, gap: 12, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
 });

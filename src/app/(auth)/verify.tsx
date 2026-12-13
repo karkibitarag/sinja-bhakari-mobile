@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 
 import { AppBar, Button, Screen, Txt, useTokens } from '@/components/ui/kit';
+import { useLanguage } from '@/lib/language';
+import { useProfile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
 
 const CODE_LENGTH = 6;
@@ -10,7 +12,9 @@ const CODE_LENGTH = 6;
 export default function VerifyScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { phone = '', next = '' } = useLocalSearchParams<{ phone?: string; next?: string }>();
+  const { phone = '', email = '', next = '' } = useLocalSearchParams<{ phone?: string; email?: string; next?: string }>();
+  const { t: tr } = useLanguage();
+  const { profile, saveProfile } = useProfile();
   const { signInAs } = useSession();
   const [code, setCode] = useState('');
   const [seconds, setSeconds] = useState(30);
@@ -25,11 +29,11 @@ export default function VerifyScreen() {
 
   return (
     <Screen>
-      <AppBar title="Verify number" />
+      <AppBar title={email ? 'Verify Gmail' : 'Verify number'} />
 
       <Txt variant="h1">Enter the code</Txt>
       <Txt variant="small" tone="muted">
-        Sent to +977 {phone || '98XXXXXXXX'}
+        {tr('Sent to {to}', { to: email || `+977 ${phone || '98XXXXXXXX'}` })}
       </Txt>
 
       <Pressable onPress={() => input.current?.focus()} style={styles.boxes}>
@@ -42,7 +46,7 @@ export default function VerifyScreen() {
               style={[
                 styles.box,
                 {
-                  borderColor: active ? t.primary : t.border,
+                  borderColor: active ? t.primaryText : t.border,
                   borderWidth: active ? 2 : 1,
                   backgroundColor: t.backgroundElement,
                 },
@@ -68,6 +72,8 @@ export default function VerifyScreen() {
         label="Verify and continue"
         disabled={code.length !== CODE_LENGTH}
         onPress={() => {
+          // Keep the number or Gmail that was used, so the account screen shows it.
+          saveProfile({ ...profile, phone: phone || profile.phone, email: email || profile.email });
           signInAs('customer');
           // Go back to where the guest was (for example checkout), or to the shop.
           router.replace((next || '/') as Href);
@@ -80,10 +86,10 @@ export default function VerifyScreen() {
           onPress={() => setSeconds(30)}
           accessibilityRole="button">
           <Txt variant="label" tone={seconds > 0 ? 'muted' : 'primary'}>
-            {seconds > 0 ? `Resend code in ${seconds}s` : 'Resend code'}
+            {seconds > 0 ? tr('Resend code in {seconds}s', { seconds }) : 'Resend code'}
           </Txt>
         </Pressable>
-        <Pressable onPress={() => router.push('/code-not-received')} accessibilityRole="link">
+        <Pressable onPress={() => router.push({ pathname: '/code-not-received', params: { email } })} accessibilityRole="link">
           <Txt variant="label" tone="primary">
             Code not received?
           </Txt>
@@ -98,7 +104,7 @@ const styles = StyleSheet.create({
   box: {
     flex: 1,
     height: 56,
-    borderRadius: 10,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, View, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { Icon, type IconName } from '@/components/ui/icon';
 import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
 import { products } from '@/data/mock';
 import { rs } from '@/lib/format';
@@ -20,14 +21,15 @@ export default function DashboardScreen() {
   const sumOf = (list: Order[]) => list.reduce((sum, o) => sum + orderTotal(o), 0);
   const delivered = orders.filter((o) => o.status === 'Delivered');
 
-  const kpis = [
-    { label: 'Orders', value: String(orders.length) },
-    { label: 'Delivered sales', value: rs(sumOf(delivered)) },
+  const kpis: { label: string; value: string; icon: IconName }[] = [
+    { icon: 'orders', label: 'Orders', value: String(orders.length) },
+    { icon: 'reports', label: 'Delivered sales', value: rs(sumOf(delivered)) },
     {
+      icon: 'delivery',
       label: 'Cash to collect',
       value: rs(sumOf(orders.filter((o) => !o.paidOnline && (o.status === 'Packed' || o.status === 'Out for delivery')))),
     },
-    { label: 'Paid online', value: rs(sumOf(delivered.filter((o) => o.paidOnline))) },
+    { icon: 'check', label: 'Paid online', value: rs(sumOf(delivered.filter((o) => o.paidOnline))) },
   ];
 
   const expiringCount = products.filter((p) => {
@@ -62,9 +64,12 @@ export default function DashboardScreen() {
       <View style={styles.kpis}>
         {kpis.map((k) => (
           <Card key={k.label} style={styles.kpi}>
-            <Txt variant="caption" tone="muted">
-              {k.label}
-            </Txt>
+            <View style={styles.kpiHead}>
+              <Icon name={k.icon} size={18} color={t.primaryText} />
+              <Txt variant="caption" tone="muted" style={styles.grow}>
+                {k.label}
+              </Txt>
+            </View>
             <Txt variant="h2">{k.value}</Txt>
           </Card>
         ))}
@@ -79,6 +84,7 @@ export default function DashboardScreen() {
                 {item.label}
               </Txt>
               <Pill label={String(item.count)} tone={item.count > 0 ? item.tone : 'neutral'} />
+              <Icon name="chevron" size={18} color={t.textSecondary} />
             </Row>
           </Pressable>
         ))}
@@ -110,8 +116,9 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 14 },
   header: { gap: 2 },
-  kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  kpi: { width: '48%', gap: 4 },
+  kpis: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  kpi: { width: '48%', gap: 6 },
+  kpiHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   section: { gap: 8 },
   row: { paddingVertical: 6 },
   grow: { flex: 1 },

@@ -6,6 +6,7 @@ import {
   NotoSansDevanagari_600SemiBold,
 } from '@expo-google-fonts/noto-sans-devanagari';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AppearanceProvider, useAppearance } from '@/lib/appearance';
@@ -56,7 +57,12 @@ export default function RootLayout() {
 // Navigation colours follow the light or dark setting from the Account screen.
 function AppTheme({ children }: { children: React.ReactNode }) {
   const { mode } = useAppearance();
-  return <ThemeProvider value={mode === 'dark' ? DarkTheme : DefaultTheme}>{children}</ThemeProvider>;
+  return (
+    <ThemeProvider value={mode === 'dark' ? DarkTheme : DefaultTheme}>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      {children}
+    </ThemeProvider>
+  );
 }
 
 // Each group is only reachable for the matching role.

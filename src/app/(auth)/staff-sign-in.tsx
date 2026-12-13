@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { AppBar, Button, Field, Screen, Segmented, Txt } from '@/components/ui/kit';
+import { AppBar, Button, Field, Screen, Txt } from '@/components/ui/kit';
 import { roleFor } from '@/lib/roles';
 import { useSession } from '@/lib/session';
 import { isEmail } from '@/lib/validate';
@@ -18,21 +18,9 @@ export default function StaffSignInScreen() {
     <Screen scroll>
       <AppBar title="Staff sign in" />
 
-      <Txt variant="h1">Staff sign in</Txt>
       <Txt variant="small" tone="muted">
         For store and delivery staff. Use the email your manager gave you.
       </Txt>
-
-      <Segmented<'customer' | 'staff'>
-        value="staff"
-        options={[
-          { label: 'Customer', value: 'customer' },
-          { label: 'Staff', value: 'staff' },
-        ]}
-        onChange={(next) => {
-          if (next === 'customer') router.replace('/sign-in');
-        }}
-      />
 
       <Field
         label="Email"

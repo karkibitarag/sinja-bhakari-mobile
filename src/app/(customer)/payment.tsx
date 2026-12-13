@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { AppBar, Banner, BottomBar, Button, RadioRow, Row, Screen, Txt } from '@/components/ui/kit';
+import { AmountButton, AppBar, Banner, BottomBar, RadioRow, Screen, Txt } from '@/components/ui/kit';
 import { useCart } from '@/lib/cart';
 import { rs } from '@/lib/format';
-import { useLanguage } from '@/lib/language';
 import { type PayMethod } from '@/lib/payment';
 
 // Online payment only. Cash on delivery is chosen on the checkout screen.
@@ -18,7 +17,6 @@ const methods: { value: PayMethod; label: string; description: string }[] = [
 export default function PaymentScreen() {
   const router = useRouter();
   const { total } = useCart();
-  const { t } = useLanguage();
   const [method, setMethod] = useState<PayMethod>('esewa');
 
   return (
@@ -47,21 +45,11 @@ export default function PaymentScreen() {
       </Screen>
 
       <BottomBar>
-        <Row>
-          <View>
-            <Txt variant="caption" tone="muted">
-              Total
-            </Txt>
-            <Txt variant="h2" tone="primary">
-              {rs(total)}
-            </Txt>
-          </View>
-          <Button
-            label={`${t('Pay')} ${rs(total)}`}
-            style={styles.pay}
-            onPress={() => router.push({ pathname: '/payment-redirect', params: { method } })}
-          />
-        </Row>
+        <AmountButton
+          amount={rs(total)}
+          label="Pay"
+          onPress={() => router.push({ pathname: '/payment-redirect', params: { method } })}
+        />
       </BottomBar>
     </View>
   );
@@ -69,5 +57,4 @@ export default function PaymentScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  pay: { minWidth: 160 },
 });

@@ -1,25 +1,34 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { departmentIcon } from '@/components/department-icons';
 import { ProductCard } from '@/components/product-card';
-import { Banner, Chip, Skeleton, useTokens } from '@/components/ui/kit';
+import { Icon } from '@/components/ui/icon';
+import { Banner, Button, CategoryBubble, IconButton, SearchField, Skeleton, Txt, useTokens } from '@/components/ui/kit';
 import { STORE_NAME, STORE_NAME_NE } from '@/constants/store';
-import { Font } from '@/constants/theme';
-import { departmentNames, departmentOf, products } from '@/data/mock';
+import { departmentNames, departmentOf, products, type Product } from '@/data/mock';
 import { useCart } from '@/lib/cart';
 import { useLanguage } from '@/lib/language';
 import { useOperations } from '@/lib/operations';
+import { useProfile } from '@/lib/profile';
+import { useSession } from '@/lib/session';
 
-// Sizes follow the Figma frame "Home / Mobile" (390 px wide).
+const PAGE = 12;
+
+// Shop home: where we deliver, departments, then products in two staggered columns.
 export default function HomeScreen() {
-  const { t: tl } = useLanguage();
   const router = useRouter();
   const t = useTokens();
+  const insets = useSafeAreaInsets();
   const { add, qtyOf } = useCart();
   const { festival } = useOperations();
   const { t: tr } = useLanguage();
-  const [department, setDepartment] = useState(departmentNames[0]);
+  const { role } = useSession();
+  const { profile } = useProfile();
+  const [department, setDepartment] = useState<string | null>(null); // null is every department
+  const [shown, setShown] = useState(PAGE);
   const [loading, setLoading] = useState(true);
 
   // Sample data loads instantly; the skeleton shows the loading state from the design.
@@ -28,86 +37,104 @@ export default function HomeScreen() {
     return () => clearTimeout(timer);
   }, []);
 
-  const visible = products.filter((p) => departmentOf(p.category) === department);
+  const choose = (next: string | null) => {
+    setDepartment(next);
+    setShown(PAGE);
+  };
+  const matching = products.filter((p) => department === null || departmentOf(p.category) === department);
+  const visible = matching.slice(0, shown);
+  // The search box opens the right column, so the two columns sit half a card apart.
+  const left = visible.filter((_, i) => i % 2 === 0);
+  const right = visible.filter((_, i) => i % 2 === 1);
+
+  const card = (product: Product) => (
+    <ProductCard
+      key={product.id}
+      product={product}
+      inCart={qtyOf(product.id)}
+      onOpen={() => router.push({ pathname: '/product/[id]', params: { id: product.id } })}
+      onAdd={() => add(product.id)}
+    />
+  );
+  const waiting = [0, 1].map((i) => <Skeleton key={i} height={196} radius={20} />);
 
   return (
-    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
-      {festival ? (
-        <Banner title="Festival season">Order early to be sure of stock for family celebrations.</Banner>
-      ) : null}
-      <View style={[styles.header, { backgroundColor: t.primary }]}>
-        <Text style={styles.brand}>{STORE_NAME}</Text>
-        <Text style={styles.brandNe}>{STORE_NAME_NE}</Text>
-      </View>
-
-      <View style={styles.body}>
+    <ScrollView
+      style={{ backgroundColor: t.background }}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
+      <View style={styles.header}>
+        <IconButton icon="categories" label="tab.categories" onPress={() => router.navigate('/categories')} />
         <Pressable
-          accessibilityRole="search"
-          onPress={() => router.push('/categories')}
-          style={[styles.search, { backgroundColor: t.backgroundElement, borderColor: t.border }]}>
-          <TextInput
-            editable={false}
-            placeholder={tl("Search groceries")}
-            placeholderTextColor={t.textSecondary}
-            style={[styles.searchInput, { color: t.text }]}
-          />
+          accessibilityRole="button"
+          accessibilityLabel={role === 'guest' ? STORE_NAME : tr('Delivery address')}
+          onPress={() => router.navigate('/account')}
+          style={styles.place}>
+          <Txt variant="label" style={styles.store}>
+            {STORE_NAME}
+          </Txt>
+          <View style={styles.placeRow}>
+            {role === 'guest' ? null : <Icon name="pin" size={14} color={t.primaryText} />}
+            <Txt variant="caption" tone="muted" numberOfLines={1}>
+              {role === 'guest' ? STORE_NAME_NE : profile.area}
+            </Txt>
+          </View>
         </Pressable>
-
-        <Text style={[styles.heading, { color: t.text }]}>{tr('home.departments')}</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipRow}
-          contentContainerStyle={styles.chips}>
-          {departmentNames.map((name) => (
-            <Chip key={name} label={name} selected={name === department} onPress={() => setDepartment(name)} />
-          ))}
-        </ScrollView>
-
-        <Text style={[styles.heading, { color: t.text }]}>{tr('home.popular')}</Text>
-
-        <View style={styles.grid}>
-          {loading
-            ? [0, 1, 2, 3].map((i) => <Skeleton key={i} height={232} width={163} radius={16} />)
-            : visible.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  inCart={qtyOf(product.id)}
-                  onOpen={() => router.push({ pathname: '/product/[id]', params: { id: product.id } })}
-                  onAdd={() => add(product.id)}
-                />
-              ))}
-        </View>
-
-        {!loading && visible.length === 0 ? (
-          <Text style={[styles.empty, { color: t.textSecondary }]}>
-            Products for {department} are coming soon.
-          </Text>
-        ) : null}
+        <IconButton icon="account" label="Account" onPress={() => router.navigate('/account')} />
       </View>
+
+      {festival ? (
+        <View style={styles.side}>
+          <Banner title="Festival season">Order early to be sure of stock for family celebrations.</Banner>
+        </View>
+      ) : null}
+
+      <Txt variant="label" style={[styles.side, styles.heading]}>
+        tab.categories
+      </Txt>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bubbles}>
+        <CategoryBubble icon="all" label="All" selected={department === null} onPress={() => choose(null)} />
+        {departmentNames.map((name) => (
+          <CategoryBubble
+            key={name}
+            icon={departmentIcon(name)}
+            label={name}
+            selected={name === department}
+            onPress={() => choose(name)}
+          />
+        ))}
+      </ScrollView>
+
+      <View style={[styles.side, styles.columns]}>
+        <View style={styles.column}>{loading ? waiting : left.map(card)}</View>
+        <View style={styles.column}>
+          <SearchField placeholder="Search" onPress={() => router.navigate('/categories')} />
+          {loading ? waiting : right.map(card)}
+        </View>
+      </View>
+
+      {!loading && matching.length === 0 && department ? (
+        <Txt variant="small" tone="muted" style={styles.side}>
+          {tr('Products for {department} are coming soon.', { department: tr(department) })}
+        </Txt>
+      ) : null}
+      {!loading && matching.length > shown ? (
+        <View style={styles.side}>
+          <Button label="Show more" variant="secondary" onPress={() => setShown((n) => n + PAGE)} />
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: 24 },
-  header: { height: 124, paddingHorizontal: 24, paddingTop: 56, gap: 2 },
-  brand: { fontFamily: Font.semi, fontSize: 22, color: '#FFFFFF' },
-  brandNe: { fontFamily: 'NotoSansDevanagari_400Regular', fontSize: 14, color: '#FFFFFF' },
-  body: { paddingHorizontal: 24, paddingTop: 12 },
-  search: {
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1,
-    paddingLeft: 18,
-    paddingRight: 18,
-    justifyContent: 'center',
-  },
-  searchInput: { fontFamily: Font.regular, fontSize: 15, padding: 0 },
-  heading: { fontFamily: Font.semi, fontSize: 18, lineHeight: 22, marginTop: 20 },
-  chipRow: { marginTop: 6, marginHorizontal: -24, height: 36 },
-  chips: { paddingHorizontal: 24, gap: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16, marginTop: 10 },
-  empty: { fontFamily: Font.regular, fontSize: 14, lineHeight: 20, marginTop: 16 },
+  content: { paddingBottom: 24, gap: 16 },
+  side: { marginHorizontal: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16 },
+  place: { flex: 1, alignItems: 'center' },
+  store: { fontSize: 17, lineHeight: 22 },
+  placeRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  heading: { fontSize: 16 },
+  bubbles: { paddingHorizontal: 10, gap: 4 },
+  columns: { flexDirection: 'row', gap: 12 },
+  column: { flex: 1, gap: 12 },
 });

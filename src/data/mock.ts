@@ -223,6 +223,7 @@ export const products: Product[] = [
     category: 'Local Fruits',
     stock: 35,
     description: 'Crisp apples grown in Jumla, Karnali. Sample price, to be set with the grower.',
+    image: require('@/assets/images/apple.jpg'),
   },
   {
     id: 'p-marshi-rice',
@@ -682,6 +683,7 @@ export const products: Product[] = [
     category: 'Fruits',
     stock: 20,
     description: 'Fresh apples, 1 kg.',
+    image: require('@/assets/images/apple.jpg'),
   },
   {
     id: 'p-pomegranate',

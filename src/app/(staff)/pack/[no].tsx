@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
+import { Icon } from '@/components/ui/icon';
 import { AppBar, Banner, BottomBar, Button, Card, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
 import { useOperations } from '@/lib/operations';
 
@@ -68,7 +69,7 @@ export default function PackOrderScreen() {
                     backgroundColor: item.packed ? t.primary : 'transparent',
                   },
                 ]}>
-                {item.packed ? <Txt variant="label" tone="onPrimary">✓</Txt> : null}
+                {item.packed ? <Icon name="check" size={18} color={t.onPrimary} /> : null}
               </View>
               <View style={styles.itemText}>
                 <Txt variant="label">{item.name}</Txt>

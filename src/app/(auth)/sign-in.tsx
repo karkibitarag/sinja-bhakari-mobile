@@ -1,88 +1,126 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Field, Screen, Segmented, Txt, useTokens } from '@/components/ui/kit';
+import { GmailField, MethodSwitch, PhoneField, type SignInMethod } from '@/components/sign-in-method';
+import { Button, Sheet, Txt } from '@/components/ui/kit';
 import { STORE_NAME } from '@/constants/store';
-import { useLanguage } from '@/lib/language';
+import { Colors } from '@/constants/theme';
 import { useSession } from '@/lib/session';
-import { isNepaliMobile } from '@/lib/validate';
+import { isGmail, isNepaliMobile } from '@/lib/validate';
 
+// The header keeps the same deep green in light and dark.
+const HEADER = Colors.light.primary;
+
+// The first screen when the app opens: sign in with a Nepali mobile number or Gmail, or look around first.
 export default function SignInScreen() {
   const router = useRouter();
-  const t = useTokens();
-  const [phone, setPhone] = useState('');
-  const { t: tr } = useLanguage();
-  const valid = isNepaliMobile(phone);
+  const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
   const { signInAs } = useSession();
-  const { next: returnTo = '' } = useLocalSearchParams<{ next?: string }>();
+  const { next = '' } = useLocalSearchParams<{ next?: string }>();
+  const [method, setMethod] = useState<SignInMethod>('phone');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const valid = method === 'phone' ? isNepaliMobile(phone) : isGmail(email);
 
   return (
-    <Screen scroll bg={t.backgroundElement}>
-      <View style={styles.logoRow}>
-        <View style={[styles.logoMark, { backgroundColor: t.primary }]}>
-          <Text style={[styles.logoLetter, { color: t.onPrimary }]}>K</Text>
+    <View style={[styles.fill, { backgroundColor: HEADER }]}>
+      {/* White status bar icons over the green header, only while this screen is showing. */}
+      {focused ? <StatusBar style="light" /> : null}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        bounces={false}>
+        <View style={[styles.hero, { paddingTop: insets.top + 24 }]}>
+          <Txt variant="label" tone="onPrimary">
+            {STORE_NAME}
+          </Txt>
+          <Txt variant="h1" tone="onPrimary" accessibilityRole="header" style={styles.headline}>
+            Fresh groceries, delivered in Kohalpur
+          </Txt>
+          <View style={styles.photos}>
+            <Image source={require('@/assets/images/bread.jpg')} style={[styles.photo, styles.left]} />
+            <Image source={require('@/assets/images/rice.jpg')} style={[styles.photo, styles.right]} />
+            <Image
+              source={require('@/assets/images/apple.jpg')}
+              style={[styles.photo, styles.middle, { borderColor: HEADER }]}
+            />
+          </View>
         </View>
-        <Txt variant="h2">{STORE_NAME}</Txt>
-      </View>
 
-      <Txt variant="h1" style={styles.top}>
-        {tr('signin.title')}
-      </Txt>
+        <Sheet style={styles.sheet}>
+          <Txt variant="h2" accessibilityRole="header">
+            signin.title
+          </Txt>
+          <MethodSwitch value={method} onChange={setMethod} />
+          {method === 'phone' ? (
+            <PhoneField value={phone} onChange={setPhone} />
+          ) : (
+            <GmailField value={email} onChange={setEmail} />
+          )}
+          <Button
+            label="signin.send"
+            disabled={!valid}
+            onPress={() =>
+              router.push({
+                pathname: '/verify',
+                params: method === 'phone' ? { phone, next } : { email: email.trim().toLowerCase(), next },
+              })
+            }
+          />
 
-      <Segmented<'customer' | 'staff'>
-        value="customer"
-        options={[
-          { label: tr('signin.customer'), value: 'customer' },
-          { label: tr('signin.staff'), value: 'staff' },
-        ]}
-        onChange={(next) => {
-          if (next === 'staff') router.push('/staff-sign-in');
-        }}
-      />
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={10}
+            onPress={() => router.push({ pathname: '/create-account', params: { next, method } })}
+            style={styles.linkRow}>
+            <Txt variant="small" tone="muted">
+              signin.newHere
+            </Txt>
+            <Txt variant="label" tone="primary">
+              signin.createAccount
+            </Txt>
+          </Pressable>
 
-      <Field
-        label={tr('signin.mobile')}
-        prefix="+977"
-        placeholder="98XXXXXXXX"
-        keyboardType="phone-pad"
-        value={phone}
-        onChangeText={setPhone}
-        maxLength={10}
-        hint={phone.length > 0 && !valid ? 'Enter 10 digits, starting with 96, 97 or 98' : undefined}
-      />
-
-      <Button
-        label={tr('signin.send')}
-        disabled={!valid}
-        onPress={() => router.push({ pathname: '/verify', params: { phone, next: returnTo } })}
-      />
-
-      <Button
-        label="Browse the shop first"
-        variant="secondary"
-        onPress={() => {
-          signInAs('guest');
-          router.replace('/');
-        }}
-      />
-
-      <Pressable onPress={() => router.push('/create-account')} style={styles.linkRow}>
-        <Txt variant="small" tone="muted">
-          {tr('signin.newHere')}{' '}
-        </Txt>
-        <Txt variant="label" tone="primary">
-          {tr('signin.createAccount')}
-        </Txt>
-      </Pressable>
-    </Screen>
+          <View style={styles.footer}>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={12}
+              onPress={() => {
+                signInAs('guest');
+                router.replace('/');
+              }}>
+              <Txt variant="label" tone="primary">
+                Browse the shop first
+              </Txt>
+            </Pressable>
+            <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/staff-sign-in')}>
+              <Txt variant="label" tone="muted">
+                Staff sign in
+              </Txt>
+            </Pressable>
+          </View>
+        </Sheet>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 40 },
-  logoMark: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  logoLetter: { fontFamily: 'Inter_600SemiBold', fontSize: 20, lineHeight: 28 },
-  top: { marginTop: 36 },
-  linkRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 8 },
+  fill: { flex: 1 },
+  content: { flexGrow: 1 },
+  hero: { alignItems: 'center', paddingHorizontal: 24, gap: 8, paddingBottom: 28, overflow: 'hidden' },
+  headline: { textAlign: 'center', maxWidth: 300 },
+  photos: { height: 148, width: '100%', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  photo: { position: 'absolute', width: 124, height: 124, borderRadius: 24 },
+  left: { transform: [{ translateX: -108 }, { translateY: 12 }, { rotate: '-10deg' }] },
+  right: { transform: [{ translateX: 108 }, { translateY: 12 }, { rotate: '10deg' }] },
+  middle: { width: 148, height: 148, borderRadius: 28, borderWidth: 4 },
+  sheet: { flexGrow: 1 },
+  linkRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 4 },
+  footer: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, marginTop: 'auto', paddingTop: 16 },
 });

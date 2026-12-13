@@ -9,7 +9,6 @@ export default function CheckEmailScreen() {
     <Screen>
       <AppBar title="Check your email" />
 
-      <Txt variant="h1">Check your email</Txt>
       <Txt variant="small" tone="muted">
         We sent a reset link to name@store.example. The link works once and expires in 1 hour.
       </Txt>

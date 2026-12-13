@@ -18,8 +18,12 @@ export default function AdminOrdersScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
-      <AppBar title="Orders" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+      <AppBar title="Orders" showBack={false} />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipRow}
+        contentContainerStyle={styles.chips}>
         {filters.map((f) => (
           <Chip key={f} label={f} selected={filter === f} onPress={() => setFilter(f)} />
         ))}
@@ -91,6 +95,7 @@ export default function AdminOrdersScreen() {
 }
 
 const styles = StyleSheet.create({
+  chipRow: { flexGrow: 0, flexShrink: 0 },
   chips: { paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
   content: { padding: 16, paddingBottom: 32, gap: 12 },
   card: { gap: 8 },

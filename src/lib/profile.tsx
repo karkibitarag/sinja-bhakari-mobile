@@ -5,6 +5,7 @@ import { createContext, useContext, useMemo, useState, type PropsWithChildren } 
 export type Profile = {
   name: string;
   phone: string;
+  email?: string; // set when the customer signs in with Gmail
   area: string; // municipality and district
   ward: string;
   tole: string;

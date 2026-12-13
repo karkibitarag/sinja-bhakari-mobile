@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button, Card, Field, Row, Segmented, Txt, useTokens } from '@/components/ui/kit';
+import { Button, Card, Field, LinkRow, Row, Segmented, Txt, useTokens } from '@/components/ui/kit';
 import { type Mode, useAppearance } from '@/lib/appearance';
 import { type Lang, useLanguage } from '@/lib/language';
 import { composeAddress, type Profile, useProfile } from '@/lib/profile';
@@ -15,7 +15,7 @@ const STORE_PHONE = '+977 01-XXXXXXX';
 function AccountScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { signInAs } = useSession();
+  const { signOut } = useSession();
   const { profile, saveProfile } = useProfile();
   const { t: tr, lang, setLang } = useLanguage();
   const { mode, setMode } = useAppearance();
@@ -45,6 +45,11 @@ function AccountScreen() {
           <Txt variant="small" tone="muted">
             {`+977 ${profile.phone}`}
           </Txt>
+          {profile.email ? (
+            <Txt variant="small" tone="muted" numberOfLines={1}>
+              {profile.email}
+            </Txt>
+          ) : null}
         </View>
       </Row>
 
@@ -132,44 +137,35 @@ function AccountScreen() {
       </Card>
 
       <Card style={styles.list}>
-        <Pressable accessibilityRole="button" onPress={() => router.navigate('/orders')} style={styles.item}>
-          <Txt variant="body">{tr('account.myOrders')}</Txt>
-          <Txt variant="body" tone="muted">
-            ›
-          </Txt>
-        </Pressable>
+        <LinkRow icon="orders" label="account.myOrders" onPress={() => router.navigate('/orders')} />
         <View style={[styles.divider, { backgroundColor: t.border }]} />
-        <Pressable accessibilityRole="button" onPress={() => router.navigate('/bulk-order')} style={styles.item}>
-          <Txt variant="body">Bulk or event order</Txt>
-          <Txt variant="body" tone="muted">
-            ›
-          </Txt>
-        </Pressable>
+        <LinkRow icon="bulk" label="Bulk or event order" onPress={() => router.navigate('/bulk-order')} />
         <View style={[styles.divider, { backgroundColor: t.border }]} />
-        <View style={styles.item}>
-          <Txt variant="body">{tr('account.notifications')}</Txt>
-          <Txt variant="small" tone="muted">
-            On
-          </Txt>
-        </View>
+        <LinkRow
+          icon="bell"
+          label="account.notifications"
+          trailing={null}
+          right={
+            <Txt variant="small" tone="muted">
+              On
+            </Txt>
+          }
+        />
         <View style={[styles.divider, { backgroundColor: t.border }]} />
-        <Pressable accessibilityRole="button" onPress={() => setShowHelp((open) => !open)} style={styles.item}>
-          <Txt variant="body">{tr('account.help')}</Txt>
-          <Txt variant="body" tone="muted">
-            {showHelp ? '−' : '›'}
-          </Txt>
-        </Pressable>
+        <LinkRow
+          icon="phone"
+          label="account.help"
+          trailing={showHelp ? 'expand' : 'chevron'}
+          onPress={() => setShowHelp((open) => !open)}
+        />
         {showHelp ? (
           <View style={styles.help}>
-            <Txt variant="small">{`Call the store: ${STORE_PHONE}`}</Txt>
-            <Txt variant="caption" tone="muted">
-              Placeholder number. The client will give the real one.
-            </Txt>
+            <Txt variant="small">{tr('Call the store: {phone}', { phone: STORE_PHONE })}</Txt>
           </View>
         ) : null}
       </Card>
 
-      <Button label={tr('account.signOut')} variant="danger" onPress={() => signInAs('guest')} />
+      <Button label={tr('account.signOut')} variant="danger" onPress={signOut} />
     </ScrollView>
   );
 }
@@ -179,10 +175,9 @@ const styles = StyleSheet.create({
   avatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1 },
   editor: { gap: 12 },
-  list: { padding: 0, gap: 0 },
-  item: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 },
+  list: { paddingVertical: 4, gap: 0 },
   divider: { height: StyleSheet.hairlineWidth },
-  help: { paddingHorizontal: 16, paddingBottom: 16, gap: 4 },
+  help: { paddingLeft: 34, paddingBottom: 14, gap: 4 },
   settings: { gap: 12 },
 });
 

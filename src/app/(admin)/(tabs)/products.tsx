@@ -14,7 +14,7 @@ export default function AdminProductsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
-      <AppBar title="Products" />
+      <AppBar title="Products" showBack={false} />
       <ScrollView contentContainerStyle={styles.content}>
         {products.map((p) => {
           const on = available[p.id] ?? true;

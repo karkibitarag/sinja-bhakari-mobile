@@ -5,7 +5,6 @@ import { useRouter } from 'expo-router';
 import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
 import { groupDigits } from '@/lib/format';
 import { orderTotal, useOperations, type OrderStatus } from '@/lib/operations';
-import { useSession } from '@/lib/session';
 
 // The packing queue. Tabs: New, Packed and Out (out for delivery).
 type Tab = 'New' | 'Packed' | 'Out';
@@ -14,7 +13,6 @@ const statusOf: Record<Tab, OrderStatus> = { New: 'New', Packed: 'Packed', Out: 
 export default function StaffOrdersScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { signOut } = useSession();
   const { orders } = useOperations();
   const [tab, setTab] = useState<Tab>('New');
 
@@ -26,10 +24,7 @@ export default function StaffOrdersScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
-      <Row>
-        <Txt variant="h1">Orders</Txt>
-        <Button label="Sign out" variant="danger" style={styles.signOut} onPress={signOut} />
-      </Row>
+      <Txt variant="h1">Orders</Txt>
 
       <View style={[styles.tabs, { borderBottomColor: t.border }]}>
         {(Object.keys(statusOf) as Tab[]).map((name) => {
@@ -39,7 +34,7 @@ export default function StaffOrdersScreen() {
               <Txt variant="label" tone={active ? 'primary' : 'muted'}>
                 {name} ({counts[name]})
               </Txt>
-              <View style={[styles.underline, { backgroundColor: active ? t.primary : 'transparent' }]} />
+              <View style={[styles.underline, { backgroundColor: active ? t.primaryText : 'transparent' }]} />
             </Pressable>
           );
         })}
@@ -82,7 +77,6 @@ export default function StaffOrdersScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
-  signOut: { minHeight: 36, paddingHorizontal: 8, borderWidth: 0 },
   tabs: { flexDirection: 'row', borderBottomWidth: 1 },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 10, gap: 8 },
   underline: { height: 2, width: '100%' },

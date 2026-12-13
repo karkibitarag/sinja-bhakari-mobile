@@ -30,7 +30,7 @@ export default function PaymentRedirectScreen() {
   return (
     <Screen>
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={t.primary} />
+        <ActivityIndicator size="large" color={t.primaryText} />
         <Txt variant="h1" style={styles.centerText}>
           {tl('Opening {app}', { app })}
         </Txt>

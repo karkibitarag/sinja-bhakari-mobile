@@ -1,17 +1,33 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { BottomBar, Button, Card, ProductImage, Row, Screen, Stepper, Txt, useTokens } from '@/components/ui/kit';
+import { iconOf } from '@/components/department-icons';
+import {
+  AmountButton,
+  AppBar,
+  Button,
+  Card,
+  IconButton,
+  ProductImage,
+  Row,
+  Screen,
+  Sheet,
+  Stepper,
+  Txt,
+  useTokens,
+} from '@/components/ui/kit';
 import { findProduct } from '@/data/mock';
 import { useCart } from '@/lib/cart';
 import { rs } from '@/lib/format';
+import { useLanguage } from '@/lib/language';
 import { useOperations } from '@/lib/operations';
 
 export default function CartScreen() {
   const router = useRouter();
   const t = useTokens();
   const { lines, setQty, total, subtotal, discount, couponCode, count, hasUnavailable, isAvailable } = useCart();
-  const { priceOf } = useOperations();
+  const { priceOf, stock } = useOperations();
+  const { t: tl } = useLanguage();
 
   if (lines.length === 0) {
     return (
@@ -31,8 +47,11 @@ export default function CartScreen() {
 
   return (
     <View style={[styles.fill, { backgroundColor: t.background }]}>
+      <AppBar title="Cart" showBack={false} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Txt variant="h1">Your cart</Txt>
+        <Txt variant="label" style={styles.heading}>
+          {tl('{count} items', { count })}
+        </Txt>
 
         {lines.map((line) => {
           const product = findProduct(line.productId);
@@ -40,79 +59,81 @@ export default function CartScreen() {
           const available = isAvailable(line.productId);
           return (
             <Card key={line.productId} style={styles.line}>
-              <Row>
-                <View style={styles.thumb}>
-                  <ProductImage source={product.image} height={64} radius={10} />
+              <View style={styles.thumb}>
+                <ProductImage source={product.image} icon={iconOf(product.category)} height={92} radius={14} />
+              </View>
+              <View style={styles.info}>
+                <View style={styles.top}>
+                  <View style={styles.grow}>
+                    <Txt variant="label" numberOfLines={1}>
+                      {product.name}
+                    </Txt>
+                    <Txt variant="caption" tone="muted">
+                      {`${rs(priceOf(product.id))} / ${product.unit}`}
+                    </Txt>
+                  </View>
+                  <IconButton icon="trash" label="Remove" size={32} onPress={() => setQty(line.productId, 0)} />
                 </View>
-                <View style={styles.info}>
-                  <Txt variant="label">{product.name}</Txt>
-                  <Txt variant="caption" tone="muted">
-                    {rs(priceOf(product.id))} / {product.unit}
-                  </Txt>
-                </View>
-              </Row>
-              {available ? (
-                <Row>
-                  <Stepper
-                    value={line.qty}
-                    min={0}
-                    max={product.stock}
-                    onChange={(next) => setQty(line.productId, next)}
-                  />
-                  <Txt variant="label">{rs(priceOf(product.id) * line.qty)}</Txt>
-                </Row>
-              ) : (
-                <>
-                  <Txt variant="small" tone="danger">
+                {available ? (
+                  <Row>
+                    <Txt variant="label" style={styles.price}>
+                      {rs(priceOf(product.id) * line.qty)}
+                    </Txt>
+                    <Stepper
+                      value={line.qty}
+                      min={1}
+                      max={stock[product.id] ?? 0}
+                      onChange={(next) => setQty(line.productId, next)}
+                    />
+                  </Row>
+                ) : (
+                  <Txt variant="caption" tone="danger">
                     Not available right now. Remove it to check out.
                   </Txt>
-                  <Button label="Remove" variant="secondary" onPress={() => setQty(line.productId, 0)} />
-                </>
-              )}
+                )}
+              </View>
             </Card>
           );
         })}
-
-        {couponCode ? (
-          <Txt variant="small" tone="primary">
-            Coupon {couponCode} applied: minus {rs(discount)}
-          </Txt>
-        ) : null}
-
-        <Txt variant="small" tone="muted">
-          Cash on delivery. Pay when your order arrives.
-        </Txt>
       </ScrollView>
 
-      <BottomBar>
+      <Sheet style={styles.summary}>
+        <Txt variant="label" style={styles.heading}>
+          Order summary
+        </Txt>
         <Row>
-          <View>
-            <Txt variant="caption" tone="muted">
-              {couponCode ? `Subtotal ${rs(subtotal)} · ` : ''}Total · {count} items
-            </Txt>
-            <Txt variant="h2" tone="primary">
-              {rs(total)}
-            </Txt>
-          </View>
-          <Button
-            label="Checkout"
-            style={styles.checkout}
-            disabled={hasUnavailable}
-            onPress={() => router.push('/checkout')}
-          />
+          <Txt variant="small" tone="muted">
+            Item total
+          </Txt>
+          <Txt variant="small">{rs(subtotal)}</Txt>
         </Row>
-      </BottomBar>
+        {couponCode ? (
+          <Row>
+            <Txt variant="small" tone="muted">
+              {tl('Coupon {code}', { code: couponCode })}
+            </Txt>
+            <Txt variant="small" tone="primary">
+              {`− ${rs(discount)}`}
+            </Txt>
+          </Row>
+        ) : null}
+        <AmountButton amount={rs(total)} label="Checkout" disabled={hasUnavailable} onPress={() => router.push('/checkout')} />
+      </Sheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { padding: 16, paddingTop: 56, paddingBottom: 24, gap: 12 },
+  grow: { flex: 1 },
+  content: { padding: 16, paddingTop: 4, paddingBottom: 24, gap: 12 },
+  heading: { fontSize: 16 },
   empty: { flex: 1, justifyContent: 'center', padding: 24, gap: 16 },
   center: { textAlign: 'center' },
-  line: { gap: 12 },
-  thumb: { width: 64 },
-  info: { flex: 1, gap: 4 },
-  checkout: { minWidth: 160 },
+  line: { flexDirection: 'row', padding: 10, gap: 12 },
+  thumb: { width: 92 },
+  info: { flex: 1, justifyContent: 'space-between', gap: 6 },
+  top: { flexDirection: 'row', gap: 8 },
+  price: { fontSize: 16 },
+  summary: { gap: 10, paddingBottom: 12 },
 });

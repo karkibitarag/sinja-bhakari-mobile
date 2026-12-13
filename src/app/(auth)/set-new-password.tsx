@@ -16,7 +16,6 @@ export default function SetNewPasswordScreen() {
     <Screen scroll>
       <AppBar title="Set new password" />
 
-      <Txt variant="h1">Set new password</Txt>
       <Txt variant="small" tone="muted">
         Choose a new password for your staff account.
       </Txt>
@@ -27,14 +26,15 @@ export default function SetNewPasswordScreen() {
         placeholder="At least 8 characters"
         value={password}
         onChangeText={setPassword}
-        hint={tooShort ? 'Use at least 8 characters.' : 'At least 8 characters'}
+        hint="At least 8 characters"
+        error={tooShort ? 'Use at least 8 characters.' : undefined}
       />
       <Field
         label="Confirm password"
         secureTextEntry
         value={confirm}
         onChangeText={setConfirm}
-        hint={mismatch ? 'The passwords do not match.' : undefined}
+        error={mismatch ? 'The passwords do not match.' : undefined}
       />
 
       <Txt variant="small" tone="muted">

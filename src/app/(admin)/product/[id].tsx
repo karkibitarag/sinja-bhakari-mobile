@@ -43,7 +43,7 @@ export default function AdminProductScreen() {
           value={expiryText}
           onChangeText={setExpiryText}
           placeholder="2026-12-31"
-          hint={expiryValid ? undefined : 'Use the form 2026-12-31'}
+          error={expiryValid ? undefined : 'Use the form 2026-12-31'}
         />
         <Card>
           <Row>

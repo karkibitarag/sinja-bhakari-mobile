@@ -23,7 +23,7 @@ export default function PaymentVerifyingScreen() {
   return (
     <Screen>
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={t.primary} />
+        <ActivityIndicator size="large" color={t.primaryText} />
         <Txt variant="h1" style={styles.centerText}>
           Confirming your payment
         </Txt>

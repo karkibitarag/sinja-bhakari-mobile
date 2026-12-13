@@ -11,7 +11,6 @@ export default function ForgotPasswordScreen() {
     <Screen scroll>
       <AppBar title="Reset password" />
 
-      <Txt variant="h1">Reset password</Txt>
       <Txt variant="small" tone="muted">
         Enter the email you use to sign in. We will send you a reset link.
       </Txt>

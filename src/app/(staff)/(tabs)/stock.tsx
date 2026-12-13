@@ -5,13 +5,11 @@ import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
 import { products, type Product } from '@/data/mock';
 import { rs } from '@/lib/format';
 import { LOW_STOCK, useOperations } from '@/lib/operations';
-import { useSession } from '@/lib/session';
 
 // One Stock screen with two sections: products to reorder first, then everything else in stock.
 export default function StaffStockScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { signOut } = useSession();
   const { stock, prices } = useOperations();
 
   const low = products.filter((p) => (stock[p.id] ?? 0) <= LOW_STOCK);
@@ -40,10 +38,7 @@ export default function StaffStockScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
-      <Row>
-        <Txt variant="h1">Stock</Txt>
-        <Button label="Sign out" variant="danger" style={styles.signOut} onPress={signOut} />
-      </Row>
+      <Txt variant="h1">Stock</Txt>
 
       <Card style={styles.section}>
         <Row>
@@ -81,7 +76,6 @@ export default function StaffStockScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
-  signOut: { minHeight: 36, paddingHorizontal: 8, borderWidth: 0 },
   section: { gap: 10 },
   info: { flex: 1, gap: 2 },
   adjust: { minHeight: 36, paddingHorizontal: 12 },

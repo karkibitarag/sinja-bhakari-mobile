@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button, Card, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
+import { Button, Card, ResultMark, Row, Screen, Txt } from '@/components/ui/kit';
 import { rs } from '@/lib/format';
 import { useCart } from '@/lib/cart';
 import { orderLinesFrom, useOperations } from '@/lib/operations';
@@ -12,7 +12,6 @@ import { payMethodLabel, toPayMethod } from '@/lib/payment';
 
 export default function PaymentSuccessScreen() {
   const router = useRouter();
-  const t = useTokens();
   const { total, lines, clear, discount, couponCode, substitute } = useCart();
   const { placeOrder, priceOf } = useOperations();
   const { profile } = useProfile();
@@ -44,11 +43,7 @@ export default function PaymentSuccessScreen() {
   return (
     <Screen>
       <View style={styles.center}>
-        <View style={[styles.mark, { backgroundColor: t.success }]}>
-          <Txt variant="h1" tone="onPrimary">
-            ✓
-          </Txt>
-        </View>
+        <ResultMark ok={true} />
         <Txt variant="h1">Payment received</Txt>
         <Txt variant="small" tone="muted">
           {tl('{amount} paid with {app}', { amount: rs(total), app: tl(payMethodLabel[method]) })}
@@ -91,6 +86,5 @@ export default function PaymentSuccessScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  mark: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
   summary: { gap: 12 },
 });

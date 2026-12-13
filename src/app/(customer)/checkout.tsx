@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { AppBar, Banner, BottomBar, Button, Card, Field, RadioRow, Row, Screen, Txt } from '@/components/ui/kit';
+import { AmountButton, AppBar, Banner, BottomBar, Button, Card, Field, RadioRow, Row, Screen, Txt } from '@/components/ui/kit';
 import { useCart } from '@/lib/cart';
 import { orderLinesFrom, useOperations } from '@/lib/operations';
 import { useLanguage } from '@/lib/language';
@@ -71,11 +71,10 @@ export default function CheckoutScreen() {
           onChangeText={setNote}
         />
 
-        <Txt variant="label">Coupon code</Txt>
-        <Row>
+        <Row style={styles.coupon}>
           <View style={styles.grow}>
             <Field
-              label="Code"
+              label="Coupon code"
               placeholder="WELCOME10"
               autoCapitalize="characters"
               value={codeInput}
@@ -134,23 +133,19 @@ export default function CheckoutScreen() {
       </Screen>
 
       <BottomBar>
-        <Row>
-          <View>
-            {discount > 0 ? (
-              <Txt variant="caption" tone="muted">
-                Subtotal {rs(subtotal)} · minus {rs(discount)}
-              </Txt>
-            ) : null}
-            <Txt variant="caption" tone="muted">
-              {tr('checkout.total')}
+        {discount > 0 ? (
+          <Row>
+            <Txt variant="small" tone="muted">
+              {tr('Item total')} {rs(subtotal)}
             </Txt>
-            <Txt variant="h2" tone="primary">
-              {rs(total)}
+            <Txt variant="small" tone="primary">
+              {`− ${rs(discount)}`}
             </Txt>
-          </View>
-          <Button
+          </Row>
+        ) : null}
+        <AmountButton
+          amount={rs(total)}
             label={role === 'guest' ? 'Sign in to place order' : method === 'online' ? tr('checkout.payOnline') : tr('checkout.place')}
-            style={styles.place}
             disabled={cannotOrder}
             onPress={() => {
               if (role === 'guest') {
@@ -176,7 +171,6 @@ export default function CheckoutScreen() {
               router.push({ pathname: '/order-placed', params: { no } });
             }}
           />
-        </Row>
       </BottomBar>
     </View>
   );
@@ -185,6 +179,6 @@ export default function CheckoutScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   card: { gap: 4 },
-  place: { minWidth: 160 },
   grow: { flex: 1 },
+  coupon: { alignItems: 'flex-end' },
 });
