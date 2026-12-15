@@ -28,7 +28,10 @@ with `npx expo start --clear`. The "Demo mode" box on the staff and admin sign-i
 Customers sign in with a password or with a code. The code is also used when they create an account and under
 **Forgot password?**, so it has to work for everyone. Employees reset a forgotten password with a code to their email.
 
-All of this is in the Supabase dashboard under **Authentication**.
+All of this is in the Supabase dashboard under **Authentication**. Most of it is also written in `supabase/config.toml`
+and sent with `npx supabase config push`: the code length and password length are already set this way. The three
+emails are ready in `supabase/templates/`, but on the free plan Supabase only accepts new emails once your own
+sender (SMTP) is set up. After that, remove the `#` in front of the template lines in `config.toml` and push again.
 
 | What | Where | Why |
 | --- | --- | --- |

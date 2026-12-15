@@ -8,3 +8,48 @@ verify_jwt = false
 
 [functions.wallet]
 verify_jwt = false
+
+# Sign-in settings, sent to Supabase with "npx supabase config push". Only what is written here is changed.
+[auth]
+# The app asks for at least 8 characters.
+minimum_password_length = 8
+
+[auth.email]
+# The app has six boxes for the code, and the code works for one hour.
+otp_length = 6
+otp_expiry = 3600
+
+# Emails are sent through Brevo (brevo.com). The key is never written here: it is read from the
+# BREVO_SMTP_KEY variable of the terminal that runs "npx supabase config push".
+[auth.email.smtp]
+enabled = true
+host = "smtp-relay.brevo.com"
+port = 587
+user = "c8c008001@smtp-brevo.com"
+pass = "env(BREVO_SMTP_KEY)"
+admin_email = "sandeshrijal75@gmail.com"
+sender_name = "Koseli Mart"
+
+# The app asks for a code, so every email shows {{ .Token }} instead of only a link.
+[auth.email.template.confirmation]
+subject = "Your Koseli Mart code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Your Koseli Mart sign-in code"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.recovery]
+subject = "Your Koseli Mart password code"
+content_path = "./supabase/templates/recovery.html"
+
+# Sign-in with a Nepali mobile number. While testing, no SMS is sent: the numbers below always get the code next
+# to them. Before real customers, connect an SMS company (docs/BACKEND.md, step 3) and remove these numbers.
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+
+[auth.sms.test_otp]
+9779800000001 = "123456"
+9779800000002 = "123456"
+9779800000003 = "123456"
