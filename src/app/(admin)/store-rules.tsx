@@ -14,11 +14,40 @@ const shown = (amount: number) => (amount > 0 ? String(amount) : ''); // an empt
 
 // The store's own rules: delivery charge, smallest order, opening hours, and wallets that confirm by themselves.
 // Saving changes them for every customer at once. Orders already placed keep the charge they were placed with.
+//
+// The form starts from the rules on the server. Until they have arrived it is not shown at all: a form filled
+// from the empty defaults would save zeros over the store's real rules.
 export default function StoreRulesScreen() {
+  const { rules, rulesLoaded, refresh } = useOperations();
+  const [retrying, setRetrying] = useState(false);
+
+  if (!rulesLoaded) {
+    return (
+      <Screen>
+        <AppBar title="Store rules" />
+        <Txt variant="small" tone="muted">
+          Loading the store rules. If this takes long, check the connection and try again.
+        </Txt>
+        <Button
+          label="Try again"
+          variant="secondary"
+          loading={retrying}
+          onPress={() => {
+            setRetrying(true);
+            void refresh().finally(() => setRetrying(false));
+          }}
+        />
+      </Screen>
+    );
+  }
+  return <RulesForm saved={rules} />;
+}
+
+function RulesForm({ saved: rules }: { saved: StoreRules }) {
   const router = useRouter();
   const t = useTokens();
   const { t: tl } = useLanguage();
-  const { rules, saveRules } = useOperations();
+  const { saveRules } = useOperations();
   const [draft, setDraft] = useState<StoreRules>(rules);
   const [hours, setHours] = useState(rules.opensAt !== '');
   const [saving, setSaving] = useState(false);

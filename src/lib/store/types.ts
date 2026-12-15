@@ -62,6 +62,7 @@ export type Order = {
   proofPhoto?: string; // where the delivery photo is stored. Open it with deliveryPhoto()
   failReason?: string;
   cancelReason?: string;
+  restocked?: boolean; // the items came back into stock with a full refund
 };
 
 // ---------------------------------------------------------------- payments
@@ -196,11 +197,13 @@ export type OperationsValue = {
   reschedule: (no: string) => void;
 
   // Admin: orders and payments
+  // These wait for the server and throw a StoreError when the change is refused, so the screen can say why.
   setItemQty: (no: string, itemId: string, qty: number) => void;
-  cancelOrder: (no: string, reason: string) => void;
-  settlePayment: (id: string, received: boolean) => void;
-  recordPayment: (no: string, method: PaymentMethod, reference: string) => void;
-  recordRefund: (no: string, amount: number, method: PaymentMethod, reference: string) => void;
+  cancelOrder: (no: string, reason: string) => Promise<void>;
+  settlePayment: (id: string, received: boolean) => Promise<void>;
+  recordPayment: (no: string, method: PaymentMethod, reference: string) => Promise<void>;
+  // restock: the customer brought everything back, so the items go back into stock. Only with a full refund.
+  recordRefund: (no: string, amount: number, method: PaymentMethod, reference: string, restock: boolean) => Promise<void>;
 
   // Stock and products
   log: StockEntry[];
@@ -210,13 +213,13 @@ export type OperationsValue = {
   saveProduct: (productId: string, details: ProductDetails) => Promise<void>;
   setAvailable: (productId: string, on: boolean) => void;
   purchases: Purchase[];
-  addPurchase: (supplier: string, productId: string, qty: number) => void;
+  addPurchase: (supplier: string, productId: string, qty: number) => Promise<void>; // throws a StoreError
   receivePurchase: (id: string) => void;
 
   // Customers and offers
   blocked: Record<string, boolean>; // by phone number
-  setBlocked: (phone: string, on: boolean) => void;
-  addCoupon: (code: string, percent: number) => void;
+  setBlocked: (phone: string, on: boolean) => Promise<void>; // throws a StoreError
+  addCoupon: (code: string, percent: number) => Promise<void>; // throws a StoreError, also for a code that exists
   toggleCoupon: (code: string) => void;
   setFestival: (on: boolean) => void;
   bulkRequests: BulkRequest[];
@@ -224,12 +227,13 @@ export type OperationsValue = {
 
   // The store's rules. saveRules throws a StoreError when they are refused.
   rules: StoreRules;
+  rulesLoaded: boolean; // false until the real rules have come from the server: never save a form made before that
   saveRules: (rules: StoreRules) => Promise<void>;
 
   // Employees, for admins
   employees: Employee[];
   addEmployee: (email: string, name: string, role: Employee['role']) => Promise<void>; // throws a StoreError
-  setEmployeeRole: (id: string, role: Employee['role'] | 'customer') => void; // 'customer' takes the access away
+  setEmployeeRole: (id: string, role: Employee['role'] | 'customer') => Promise<void>; // 'customer' takes the access away; throws a StoreError
 
   // Notifications, newest first
   notices: Notice[];

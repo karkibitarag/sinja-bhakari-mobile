@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { DeliveryPhoto } from '@/components/delivery-photo';
 import { OrderCosts } from '@/components/order-costs';
 import { TransactionRow } from '@/components/transaction-row';
-import { AppBar, BottomBar, Button, Card, Field, Pill, RadioRow, Row, Screen, Txt } from '@/components/ui/kit';
+import { AppBar, BottomBar, Button, Card, Field, Pill, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
 import {
   balanceDue,
   billLabel,
@@ -22,12 +22,14 @@ import { rs, when } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 import { useOperations, type PaymentMethod } from '@/lib/operations';
 import { printBill } from '@/lib/print-bill';
+import { toStoreError } from '@/lib/store/errors';
 
 // One bill: what was sold, what was paid, and every transaction on it.
 // From here an admin prints it, records a payment, or records a refund.
 export default function BillScreen() {
   const { no = '' } = useLocalSearchParams<{ no: string }>();
   const { t } = useLanguage();
+  const tokens = useTokens();
   const { findOrder, recordPayment, recordRefund } = useOperations();
   const order = findOrder(no);
   const [form, setForm] = useState<'payment' | 'refund' | null>(null);
@@ -35,6 +37,9 @@ export default function BillScreen() {
   const [reference, setReference] = useState('');
   const [amount, setAmount] = useState('');
   const [printError, setPrintError] = useState(false);
+  const [restock, setRestock] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   if (!order) {
     return (
@@ -50,19 +55,32 @@ export default function BillScreen() {
   const due = balanceDue(order);
   const waiting = order.payments.some((p) => p.status === 'pending');
   const refund = Number(amount);
-  const formOk = form === 'payment' || (refund > 0 && refund <= paid);
+  // Everything back on the shelf: only when the customer returns the whole delivered order and gets all the money back.
+  const canRestock = form === 'refund' && order.status === 'Delivered' && !order.restocked && refund === paid;
+  const formOk = !saving && (form === 'payment' || (refund > 0 && refund <= paid));
 
   const open = (kind: 'payment' | 'refund') => {
     setForm(kind);
     setMethod(order.method);
     setReference('');
     setAmount(String(due < 0 ? -due : paid)); // what the store owes back, or everything that was paid
+    setRestock(false);
+    setError('');
   };
 
-  const save = () => {
-    if (form === 'payment') recordPayment(order.no, method, reference);
-    else recordRefund(order.no, refund, method, reference);
-    setForm(null);
+  // The form stays open until the server has it, so a refused payment or refund is never lost.
+  const save = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      if (form === 'payment') await recordPayment(order.no, method, reference);
+      else await recordRefund(order.no, refund, method, reference, canRestock && restock);
+      setForm(null);
+    } catch (problem) {
+      const why = toStoreError(problem);
+      setError(t(why.text, why.vars));
+    }
+    setSaving(false);
   };
 
   const line = (label: string, value: string, strong = false) => (
@@ -119,6 +137,12 @@ export default function BillScreen() {
           {due < 0 ? line('To give back', rs(-due), true) : null}
         </Card>
 
+        {order.restocked ? (
+          <Txt variant="small" tone="muted">
+            The items of this order went back into stock.
+          </Txt>
+        ) : null}
+
         {order.proof ? (
           <Card style={styles.gap}>
             <Txt variant="label">Delivered</Txt>
@@ -162,7 +186,34 @@ export default function BillScreen() {
               <RadioRow key={m} label={methodLabel[m]} selected={method === m} onPress={() => setMethod(m)} />
             ))}
             <Field label="Transaction code or note (optional)" maxLength={100} value={reference} onChangeText={setReference} />
-            <Button label={form === 'payment' ? 'Payment received' : 'Save refund'} disabled={!formOk} onPress={save} />
+            {canRestock ? (
+              <Row>
+                <View style={styles.fill}>
+                  <Txt variant="small">Put the items back in stock</Txt>
+                  <Txt variant="caption" tone="muted">
+                    The customer brought everything back.
+                  </Txt>
+                </View>
+                <Switch
+                  accessibilityLabel={t('Put the items back in stock')}
+                  value={restock}
+                  onValueChange={setRestock}
+                  trackColor={{ false: tokens.backgroundSelected, true: tokens.primary }}
+                  thumbColor={tokens.onPrimary}
+                />
+              </Row>
+            ) : null}
+            {error ? (
+              <Txt variant="small" tone="danger" accessibilityRole="alert">
+                {error}
+              </Txt>
+            ) : null}
+            <Button
+              label={form === 'payment' ? 'Payment received' : 'Save refund'}
+              disabled={!formOk}
+              loading={saving}
+              onPress={() => void save()}
+            />
             <Button label="Cancel" variant="ghost" onPress={() => setForm(null)} />
           </Card>
         ) : null}

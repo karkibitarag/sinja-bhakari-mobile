@@ -17,8 +17,8 @@ npm install
 npx expo start
 ```
 
-This opens in **demo mode** with sample data. Any password and any 6-digit code work for a customer. On the employee sign-in,
-`admin@example.com` opens the admin area and any other email opens the staff area, with any password of 6 letters or more.
+This opens in **demo mode** with sample data. Any password and any 6-digit code work for a customer. **Admin sign in**
+accepts only `admin@example.com`, and **Staff sign in** accepts any other email, with any password of 6 letters or more.
 
 To use a real database, follow [docs/BACKEND.md](docs/BACKEND.md).
 
@@ -27,7 +27,7 @@ To use a real database, follow [docs/BACKEND.md](docs/BACKEND.md).
 ```
 src/app/                 every file is a screen (Expo Router)
   _layout.tsx            fonts, shared data, and which role opens which area
-  (auth)/                sign in, code, create account, employee sign in, reset password
+  (auth)/                sign in, code, create account, staff sign in, admin sign in, reset password
   (customer)/            shop, product, cart, checkout, online payment, order tracking, account
   (staff)/               packing list, stock, deliveries
   (admin)/               dashboard, orders, payments, bills, products, reports and more

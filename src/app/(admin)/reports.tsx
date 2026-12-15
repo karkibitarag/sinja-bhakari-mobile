@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppBar, Card, Row, Txt, useTokens } from '@/components/ui/kit';
 import { allTransactions, methodLabel, moneySummary, orderTotal, paymentMethods } from '@/lib/billing';
 import { rs } from '@/lib/format';
-import { useOperations } from '@/lib/operations';
+import { useOperations, type Order } from '@/lib/operations';
 
 // Sales, money by payment method, deliveries, best sellers and stock changes, for the orders on this phone
 // (live, the newest 500).
@@ -12,7 +12,10 @@ export default function AdminReportsScreen() {
   const { orders, log } = useOperations();
 
   const delivered = orders.filter((o) => o.status === 'Delivered');
-  const sales = delivered.reduce((sum, o) => sum + orderTotal(o), 0);
+  // Money given back on a delivered order is not a sale: a full refund takes the whole order out.
+  const refundedOn = (o: Order) => moneySummary(o.payments).refunded;
+  const kept = (o: Order) => Math.max(0, orderTotal(o) - refundedOn(o));
+  const sales = delivered.reduce((sum, o) => sum + kept(o), 0);
   const transactions = allTransactions(orders);
   const cancelled = orders.filter((o) => o.status === 'Cancelled').length;
   const failed = orders.filter((o) => o.status === 'Failed').length;
@@ -21,12 +24,17 @@ export default function AdminReportsScreen() {
 
   const byProduct = new Map<string, number>();
   for (const o of delivered) {
-    for (const item of o.items.filter((i) => !i.missing)) byProduct.set(item.name, (byProduct.get(item.name) ?? 0) + item.qty * item.price);
+    // A refund cannot be tied to one item, so each item keeps its share of what the store kept.
+    const total = orderTotal(o);
+    const share = total > 0 ? kept(o) / total : 0;
+    for (const item of o.items.filter((i) => !i.missing)) {
+      byProduct.set(item.name, (byProduct.get(item.name) ?? 0) + Math.round(item.qty * item.price * share));
+    }
   }
-  const top = [...byProduct.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const top = [...byProduct.entries()].filter(([, amount]) => amount > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
   const rows: [string, string][] = [
-    ['Sales (delivered)', rs(sales)],
+    ['Sales (delivered, less refunds)', rs(sales)],
     // Received less refunds, for each way of paying
     ...paymentMethods.map((m): [string, string] => [
       methodLabel[m],

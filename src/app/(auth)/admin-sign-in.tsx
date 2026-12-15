@@ -1,6 +1,6 @@
-import { Redirect } from 'expo-router';
+import { WorkSignIn } from '@/components/work-sign-in';
 
-// Owners and admins sign in on the same screen as staff. The account's role decides the area they open.
-export default function AdminSignInRedirect() {
-  return <Redirect href="/staff-sign-in" />;
+// The store owner and admins. Staff and customer accounts are refused here.
+export default function AdminSignInScreen() {
+  return <WorkSignIn area="admin" />;
 }

@@ -214,6 +214,10 @@ export function DemoOperationsProvider({ children }: PropsWithChildren) {
 
     const nextBill = () => Math.max(0, ...orders.map((o) => o.billNo ?? 0)) + 1;
     const fail = (code: string) => setProblem(toStoreError(code).text);
+    // For the changes a screen waits for: the screen shows why, as it does live.
+    const refuse = (code: string): never => {
+      throw toStoreError(code);
+    };
 
     // Checks the lines, takes them off the shelf and turns them into order items.
     const takeLines = (no: string, lines: Line[], reason: string, packed: boolean): OrderItem[] => {
@@ -386,18 +390,20 @@ export function DemoOperationsProvider({ children }: PropsWithChildren) {
           items: o.items.map((i) => (i.id === itemId ? { ...i, qty } : i)).filter((i) => i.qty > 0),
         }));
       },
-      cancelOrder: (no, reason) => {
+      cancelOrder: async (no, reason) => {
         const steps: OrderStatus[] = ['New', 'Packed', 'Failed'];
         const order = orders.find((o) => o.no === no);
-        if (!order || !steps.includes(order.status)) return;
+        if (!order) return refuse('order_not_found');
+        if (!steps.includes(order.status)) return refuse(`wrong_step:${order.status}`);
         // Everything that was found goes back on the shelf.
         moveStock(order.items.filter((i) => !i.missing).map((i) => ({ productId: i.productId, by: i.qty })), 'Order cancelled', no);
         change(no, steps, (o) => ({ ...o, status: 'Cancelled', cancelReason: reason }));
         tellCustomer(no, 'order_cancelled');
       },
-      settlePayment: (id, received) => {
+      settlePayment: async (id, received) => {
         const payment = orders.flatMap((o) => o.payments).find((p) => p.id === id);
-        if (payment) tellCustomer(payment.orderNo, received ? 'payment_received' : 'payment_not_found', { amount: payment.amount });
+        if (payment?.status !== 'pending') return refuse('already_settled');
+        tellCustomer(payment.orderNo, received ? 'payment_received' : 'payment_not_found', { amount: payment.amount });
         setOrders((current) =>
           current.map((o) => ({
             ...o,
@@ -407,21 +413,28 @@ export function DemoOperationsProvider({ children }: PropsWithChildren) {
           })),
         );
       },
-      recordPayment: (no, method, reference) => {
+      recordPayment: async (no, method, reference) => {
         const order = orders.find((o) => o.no === no);
-        if (!order) return;
-        if (order.payments.some((p) => p.status === 'pending')) return fail('payment_pending');
+        if (!order) return refuse('order_not_found');
+        if (order.payments.some((p) => p.status === 'pending')) return refuse('payment_pending');
         const due = balanceDue(order);
-        if (due <= 0) return fail('nothing_due');
+        if (due <= 0) return refuse('nothing_due');
         const paid = transaction(no, 'payment', method, due, 'paid', reference.trim());
         setOrders((current) => current.map((o) => (o.no === no ? { ...o, payments: [paid, ...o.payments] } : o)));
       },
-      recordRefund: (no, amount, method, reference) => {
+      recordRefund: async (no, amount, method, reference, restock) => {
         const order = orders.find((o) => o.no === no);
-        if (!order) return;
-        if (amount <= 0 || amount > orderPaid(order)) return fail('bad_refund');
+        if (!order) return refuse('order_not_found');
+        if (amount <= 0 || amount > orderPaid(order)) return refuse('bad_refund');
+        if (restock && (order.status !== 'Delivered' || order.restocked || amount !== orderPaid(order))) return refuse('bad_return');
+        if (restock) {
+          const back = order.items.filter((i) => !i.missing).map((i) => ({ productId: i.productId, by: i.qty }));
+          moveStock(back, 'Returned by customer', no);
+        }
         const back = transaction(no, 'refund', method, amount, 'paid', reference.trim());
-        setOrders((current) => current.map((o) => (o.no === no ? { ...o, payments: [back, ...o.payments] } : o)));
+        setOrders((current) =>
+          current.map((o) => (o.no === no ? { ...o, restocked: o.restocked || restock, payments: [back, ...o.payments] } : o)),
+        );
       },
 
       // ------------------------------------------------ stock and products
@@ -448,7 +461,8 @@ export function DemoOperationsProvider({ children }: PropsWithChildren) {
       },
       setAvailable: (id, on) => setAvailable((current) => ({ ...current, [id]: on })),
       purchases,
-      addPurchase: (supplier, productId, qty) => {
+      addPurchase: async (supplier, productId, qty) => {
+        if (!findProduct(productId) || !Number.isInteger(qty) || qty < 1 || qty > 100000) return refuse('bad_purchase');
         const order: Purchase = { id: `PO-${nextRecord()}`, supplier, productId, qty, status: 'Ordered', date: when(now()) };
         setPurchases((current) => [order, ...current]);
       },
@@ -462,12 +476,12 @@ export function DemoOperationsProvider({ children }: PropsWithChildren) {
       // ------------------------------------------------ customers and offers
       blocked,
       riders: employees.filter((e) => e.role === 'staff').map((e) => e.name),
-      setBlocked: (phone, on) => setBlocked((current) => ({ ...current, [phone]: on })),
-      addCoupon: (code, percent) =>
-        setCoupons((current) => [
-          { code: code.toUpperCase(), percent, active: true },
-          ...current.filter((c) => c.code !== code.toUpperCase()),
-        ]),
+      setBlocked: async (phone, on) => setBlocked((current) => ({ ...current, [phone]: on })),
+      addCoupon: async (code, percent) => {
+        const upper = code.trim().toUpperCase();
+        if (coupons.some((c) => c.code === upper)) return refuse('coupon_exists');
+        setCoupons((current) => [{ code: upper, percent, active: true }, ...current]);
+      },
       toggleCoupon: (code) =>
         setCoupons((current) => current.map((c) => (c.code === code ? { ...c, active: !c.active } : c))),
       setFestival,
@@ -479,16 +493,19 @@ export function DemoOperationsProvider({ children }: PropsWithChildren) {
 
       // ------------------------------------------------ rules, employees and notifications
       rules,
+      rulesLoaded: true,
       saveRules: async (next) => setRules(next),
       employees,
       addEmployee: async (email, name, newRole) => {
         const same = employees.find((e) => e.email === email.toLowerCase());
         if (same?.id === 'me') throw toStoreError('not_yourself');
-        const person: Employee = { id: same?.id ?? `e-${nextRecord()}`, name, email: email.toLowerCase(), role: newRole };
-        setEmployees((current) => [...current.filter((e) => e.id !== person.id), person]);
+        // Someone already on the team keeps their role: "Change access" changes it.
+        if (same) throw toStoreError(`already_employee:${same.email}`);
+        const person: Employee = { id: `e-${nextRecord()}`, name, email: email.toLowerCase(), role: newRole };
+        setEmployees((current) => [...current, person]);
       },
-      setEmployeeRole: (id, next) => {
-        if (id === 'me') return fail('not_yourself');
+      setEmployeeRole: async (id, next) => {
+        if (id === 'me') return refuse('not_yourself');
         setEmployees((current) => current.flatMap((e) => (e.id !== id ? [e] : next === 'customer' ? [] : [{ ...e, role: next }])));
       },
       notices: allNotices.filter(isMine),

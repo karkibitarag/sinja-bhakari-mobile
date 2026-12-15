@@ -6,6 +6,7 @@ import { orderTotal } from '@/lib/billing';
 import { rs } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 import { useOperations } from '@/lib/operations';
+import { toStoreError } from '@/lib/store/errors';
 
 // Customers, built from their orders. Blocking asks for a second tap, and blocked customers cannot place new orders.
 export default function AdminCustomersScreen() {
@@ -13,6 +14,21 @@ export default function AdminCustomersScreen() {
   const { t: tl } = useLanguage();
   const { orders, blocked, setBlocked } = useOperations();
   const [pending, setPending] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ phone: string; text: string } | null>(null);
+
+  const block = async (phone: string, on: boolean) => {
+    setBusy(phone);
+    setFailed(null);
+    try {
+      await setBlocked(phone, on);
+      setPending(null);
+    } catch (problem) {
+      const why = toStoreError(problem);
+      setFailed({ phone, text: tl(why.text, why.vars) });
+    }
+    setBusy(null);
+  };
 
   const byPhone = new Map<string, { name: string; phone: string; count: number; spent: number }>();
   for (const o of orders.filter((order) => order.channel === 'app')) {
@@ -41,10 +57,20 @@ export default function AdminCustomersScreen() {
                 </View>
                 {isBlocked ? <Pill label="Blocked" tone="danger" /> : null}
               </Row>
+              {failed?.phone === c.phone ? (
+                <Txt variant="small" tone="danger" accessibilityRole="alert">
+                  {failed.text}
+                </Txt>
+              ) : null}
               {isBlocked ? (
                 <Row>
                   <Txt variant="small">New orders are paused</Txt>
-                  <Button label="Unblock" variant="secondary" onPress={() => setBlocked(c.phone, false)} />
+                  <Button
+                    label="Unblock"
+                    variant="secondary"
+                    loading={busy === c.phone}
+                    onPress={() => void block(c.phone, false)}
+                  />
                 </Row>
               ) : confirming ? (
                 <View style={styles.card}>
@@ -53,10 +79,8 @@ export default function AdminCustomersScreen() {
                     <Button
                       label="Confirm block"
                       variant="danger"
-                      onPress={() => {
-                        setBlocked(c.phone, true);
-                        setPending(null);
-                      }}
+                      loading={busy === c.phone}
+                      onPress={() => void block(c.phone, true)}
                     />
                     <Button label="Keep" variant="ghost" onPress={() => setPending(null)} />
                   </Row>

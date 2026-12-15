@@ -20,7 +20,7 @@ const HEADER = Colors.light.primary;
 //   1. English or Nepali
 //   2. customer sign-in, with a code sent to a Nepali mobile number or Gmail -> the shop
 //   3. create an account, or look around first
-//   4. store employees go to their own sign-in -> staff or admin area
+//   4. staff and admins each go to their own sign-in
 export default function SignInScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -163,12 +163,14 @@ export default function SignInScreen() {
                 router.replace('/');
               }}
             />
-            <Button
-              label="Store employee sign in"
-              icon="customers"
-              variant="secondary"
-              onPress={() => router.push('/staff-sign-in')}
-            />
+            <View style={styles.work}>
+              <View style={styles.fill}>
+                <Button label="Staff sign in" variant="secondary" onPress={() => router.push('/staff-sign-in')} />
+              </View>
+              <View style={styles.fill}>
+                <Button label="Admin sign in" variant="secondary" onPress={() => router.push('/admin-sign-in')} />
+              </View>
+            </View>
           </View>
         </Sheet>
       </ScrollView>
@@ -190,5 +192,6 @@ const styles = StyleSheet.create({
   sheet: { flexGrow: 1 },
   forgot: { alignSelf: 'flex-end' },
   linkRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 4 },
+  work: { flexDirection: 'row', gap: 8 },
   footer: { gap: 4, marginTop: 'auto', paddingTop: 8 },
 });

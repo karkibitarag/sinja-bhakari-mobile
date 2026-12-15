@@ -1,6 +1,6 @@
 // Makes an account for a new employee. Called from the admin's Employees screen when the email has no account yet.
 //
-// No password is made or sent here. The employee opens "Staff sign in" > "Forgot password?" and chooses one
+// No password is made or sent here. The employee opens "Staff sign in" or "Admin sign in" > "Forgot password?" and chooses one
 // with the code that arrives in their own inbox, so only they ever know it.
 import { asCaller, codeOf, preflight, reply, server } from '../_shared/clients.ts';
 

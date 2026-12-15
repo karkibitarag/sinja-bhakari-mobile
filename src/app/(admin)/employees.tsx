@@ -24,19 +24,21 @@ export default function EmployeesScreen() {
   const [role, setRole] = useState<Employee['role']>('staff');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [added, setAdded] = useState('');
+  const [added, setAdded] = useState<{ email: string; role: Employee['role'] } | null>(null);
   const [changing, setChanging] = useState<string | null>(null); // the person whose access is being changed
+  const [roleBusy, setRoleBusy] = useState(false);
+  const [roleError, setRoleError] = useState('');
 
-  const me = isLive ? (account?.email ?? '') : DEMO_ADMIN;
+  const me = (isLive ? (account?.email ?? '') : DEMO_ADMIN).toLowerCase();
   const valid = name.trim() !== '' && EMAIL.test(email.trim());
 
   const add = async () => {
     setSaving(true);
     setError('');
-    setAdded('');
+    setAdded(null);
     try {
       await addEmployee(email.trim(), name.trim(), role);
-      setAdded(email.trim());
+      setAdded({ email: email.trim(), role });
       setName('');
       setEmail('');
       setRole('staff');
@@ -45,6 +47,20 @@ export default function EmployeesScreen() {
       setError(t(why.text, why.vars));
     }
     setSaving(false);
+  };
+
+  // Waits for the server, so a refused change says why and the buttons stay open.
+  const changeRole = async (id: string, next: Employee['role'] | 'customer') => {
+    setRoleBusy(true);
+    setRoleError('');
+    try {
+      await setEmployeeRole(id, next);
+      setChanging(null);
+    } catch (problem) {
+      const why = toStoreError(problem);
+      setRoleError(t(why.text, why.vars));
+    }
+    setRoleBusy(false);
   };
 
   return (
@@ -74,6 +90,9 @@ export default function EmployeesScreen() {
         <Txt variant="caption" tone="muted">
           {role === 'staff' ? 'Packing, stock and deliveries.' : 'Everything, also payments, prices and employees.'}
         </Txt>
+        <Txt variant="caption" tone="muted">
+          {'If this email already has a customer account, that account becomes an employee account. Someone already on the team keeps their role: use "Change access" below.'}
+        </Txt>
         {error ? (
           <Txt variant="small" tone="danger" accessibilityRole="alert">
             {error}
@@ -82,13 +101,18 @@ export default function EmployeesScreen() {
         <Button label="Add employee" disabled={!valid} loading={saving} onPress={() => void add()} />
         {added ? (
           <Txt variant="small" tone="primary" accessibilityRole="alert">
-            {t('{email} is added. Ask them to open the employee sign-in, tap "Forgot password?" and choose a password.', { email: added })}
+            {t(
+              added.role === 'admin'
+                ? '{email} is added. Ask them to open the admin sign-in, tap "Forgot password?" and choose a password.'
+                : '{email} is added. Ask them to open the staff sign-in, tap "Forgot password?" and choose a password.',
+              { email: added.email },
+            )}
           </Txt>
         ) : null}
       </Card>
 
       {employees.map((person) => {
-        const self = person.email === me;
+        const self = person.email.toLowerCase() === me;
         const other = person.role === 'staff' ? 'admin' : 'staff';
         return (
           <Card key={person.id} style={styles.card}>
@@ -110,26 +134,34 @@ export default function EmployeesScreen() {
                 <Button
                   label={other === 'admin' ? 'Make admin' : 'Make staff'}
                   variant="secondary"
-                  onPress={() => {
-                    setEmployeeRole(person.id, other);
-                    setChanging(null);
-                  }}
+                  disabled={roleBusy}
+                  onPress={() => void changeRole(person.id, other)}
                 />
                 <Button
                   label="Remove from the store team"
                   variant="danger"
-                  onPress={() => {
-                    setEmployeeRole(person.id, 'customer');
-                    setChanging(null);
-                  }}
+                  disabled={roleBusy}
+                  onPress={() => void changeRole(person.id, 'customer')}
                 />
                 <Txt variant="caption" tone="muted">
                   Removing takes effect at once. They can still use the app as a customer.
                 </Txt>
+                {roleError ? (
+                  <Txt variant="small" tone="danger" accessibilityRole="alert">
+                    {roleError}
+                  </Txt>
+                ) : null}
                 <Button label="Cancel" variant="ghost" onPress={() => setChanging(null)} />
               </>
             ) : (
-              <Button label="Change access" variant="ghost" onPress={() => setChanging(person.id)} />
+              <Button
+                label="Change access"
+                variant="ghost"
+                onPress={() => {
+                  setRoleError('');
+                  setChanging(person.id);
+                }}
+              />
             )}
           </Card>
         );

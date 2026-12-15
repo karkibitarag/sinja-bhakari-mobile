@@ -2,15 +2,35 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { AppBar, Button, Card, Field, Row, Txt, useTokens } from '@/components/ui/kit';
+import { useLanguage } from '@/lib/language';
 import { useOperations } from '@/lib/operations';
+import { toStoreError } from '@/lib/store/errors';
 
 // Discount codes. Customers type one at checkout; a paused code stops working at once.
 export default function AdminCouponsScreen() {
   const t = useTokens();
   const { coupons, addCoupon, toggleCoupon } = useOperations();
   const [code, setCode] = useState('');
+  const { t: tl } = useLanguage();
   const [percent, setPercent] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const valid = code.trim().length >= 3 && Number(percent) > 0 && Number(percent) <= 100;
+
+  // The fields are emptied only when the coupon is saved, so a refused one can be corrected.
+  const add = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await addCoupon(code.trim(), Number(percent));
+      setCode('');
+      setPercent('');
+    } catch (problem) {
+      const why = toStoreError(problem);
+      setError(tl(why.text, why.vars));
+    }
+    setSaving(false);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
@@ -26,15 +46,12 @@ export default function AdminCouponsScreen() {
             keyboardType="number-pad"
             placeholder="10"
           />
-          <Button
-            label="Add coupon"
-            disabled={!valid}
-            onPress={() => {
-              addCoupon(code.trim(), Number(percent));
-              setCode('');
-              setPercent('');
-            }}
-          />
+          {error ? (
+            <Txt variant="small" tone="danger" accessibilityRole="alert">
+              {error}
+            </Txt>
+          ) : null}
+          <Button label="Add coupon" disabled={!valid} loading={saving} onPress={() => void add()} />
         </Card>
 
         {coupons.map((c) => (

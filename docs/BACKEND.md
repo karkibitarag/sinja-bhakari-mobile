@@ -6,15 +6,21 @@ The backend is [Supabase](https://supabase.com): a Postgres database with sign-i
 ## 1. Create the project
 
 1. Create a project at supabase.com. Choose a region near Nepal, such as Mumbai or Singapore.
-2. Open **SQL Editor** and run these three files, in this order. Paste each one in and press Run.
+2. Open **SQL Editor** and run these five files, in this order. Paste each one in and press Run.
    - `supabase/migrations/20261213000100_store.sql` makes the tables, rules and functions
    - `supabase/migrations/20261213000200_products.sql` adds the 81 starting products and two coupons
    - `supabase/migrations/20261213000300_store_rules.sql` adds store rules, employees, delivery photos, notifications and wallet payments
+   - `supabase/migrations/20261214000100_separate_logins.sql` gives staff and admins separate sign-ins
+   - `supabase/migrations/20261215000100_admin_fixes.sql` lets a full refund put the goods back in stock, stops "Add employee" from changing someone already on the team, and shows other admins' purchases, coupons and employee changes at once
+
+   If your project already has some of them, run only the ones after, **before** updating the app: the staff and
+   admin sign-ins do not work without `20261214000100_separate_logins.sql`, and refunds do not work without
+   `20261215000100_admin_fixes.sql`.
 
 ## 2. Connect the app
 
 Copy `.env.example` to `.env.local` and fill in the project URL and the **publishable** key. Then restart the app
-with `npx expo start --clear`. The "Demo mode" box on the employee sign-in screen disappears when the app is live.
+with `npx expo start --clear`. The "Demo mode" box on the staff and admin sign-in screens disappears when the app is live.
 
 ## 3. Passwords and sign-in codes
 
@@ -45,9 +51,13 @@ update public.profiles set role = 'admin', name = 'Owner name' where email = 'ow
 ```
 
 Everyone else is added in the app, under **More > Employees** (this needs the server functions of step 6). A new
-employee opens **Store employee sign in > Forgot password?** and chooses a password with the code from their own
+employee opens **Staff sign in** or **Admin sign in**, taps **Forgot password?** and chooses a password with the code from their own
 inbox. The names of staff accounts are the riders that can be chosen for a delivery. Nobody can change their own
 access, so there is always at least one admin.
+
+The sign-ins are separate. **Staff sign in** accepts only staff accounts, **Admin sign in** only admin accounts, and the
+customer sign-in only customers. An email has one role, so someone who does both jobs needs two emails. Changing a role
+under **Employees** also changes which sign-in the person must use.
 
 ## 5. Store details
 

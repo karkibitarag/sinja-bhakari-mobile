@@ -37,7 +37,8 @@ export default function SetNewPasswordScreen() {
     setError('');
     try {
       await setNewPassword(to, code, password);
-      if (who === 'employee') router.dismissTo({ pathname: '/staff-sign-in', params: { changed: '1' } });
+      if (who === 'staff') router.dismissTo({ pathname: '/staff-sign-in', params: { changed: '1' } });
+      else if (who === 'admin') router.dismissTo({ pathname: '/admin-sign-in', params: { changed: '1' } });
       else router.dismissTo({ pathname: '/sign-in', params: { next, changed: '1' } });
     } catch (problem) {
       setError(toStoreError(problem).text);

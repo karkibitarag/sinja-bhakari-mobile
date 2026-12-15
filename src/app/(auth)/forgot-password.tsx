@@ -9,11 +9,11 @@ import { isEmail, isGmail, isNepaliMobile } from '@/lib/validate';
 
 // Forgotten password, step one: send a code. Step two is set-new-password.
 //   Customers get it by SMS or Gmail, whichever they sign in with.
-//   Employees (who=employee) get it on their work email.
+//   Employees (who=staff or who=admin, the sign-in they came from) get it on their work email.
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const { who, next = '', method: startMethod } = useLocalSearchParams<{ who?: string; next?: string; method?: string }>();
-  const employee = who === 'employee';
+  const employee = who === 'staff' || who === 'admin';
   const { sendPasswordCode } = useSession();
   const [method, setMethod] = useState<SignInMethod>(startMethod === 'gmail' ? 'gmail' : 'phone');
   const [phone, setPhone] = useState('');
@@ -30,7 +30,7 @@ export default function ForgotPasswordScreen() {
     setError('');
     try {
       await sendPasswordCode(to);
-      router.push({ pathname: '/set-new-password', params: { ...to, who: employee ? 'employee' : 'customer', next } });
+      router.push({ pathname: '/set-new-password', params: { ...to, who: employee ? who : 'customer', next } });
     } catch (problem) {
       setError(toStoreError(problem).text);
     }

@@ -5,8 +5,10 @@
 //   null        the sign-in screens           app just opened, or signed out
 //   guest       the shop, without an account  "Browse the shop first"
 //   customer    the shop                      mobile number or Gmail, with a password or a code
-//   staff       packing, stock, deliveries    employee email and password
-//   admin       dashboard, payments, bills    employee email and password
+//   staff       packing, stock, deliveries    "Staff sign in", email and password
+//   admin       dashboard, payments, bills    "Admin sign in", email and password
+//
+// Each sign-in accepts only its own kind of account.
 //
 // The guards are in src/app/_layout.tsx. They only decide what is shown: the database checks the role again
 // on every request, so changing the app cannot open someone else's data.
@@ -15,10 +17,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { stopPush } from '@/lib/push';
-import { StoreError } from '@/lib/store/errors';
+import { StoreError, toStoreError } from '@/lib/store/errors';
 import { db, isLive } from '@/lib/supabase';
 
 export type Role = 'guest' | 'customer' | 'staff' | 'admin' | null;
+
+// The two work sign-ins. Each opens only for accounts with that role.
+export type WorkArea = 'staff' | 'admin';
 
 // Where a sign-in code is sent: one of the two.
 export type Contact = { phone?: string; email?: string };
@@ -56,7 +61,7 @@ type SessionValue = {
   sendCode: (to: Contact, newPassword?: string) => Promise<void>;
   confirmCode: (to: Contact, code: string) => Promise<void>;
   signInCustomer: (to: Contact, password: string) => Promise<void>;
-  signInEmployee: (email: string, password: string) => Promise<void>;
+  signInEmployee: (area: WorkArea, email: string, password: string) => Promise<void>;
   // Forgotten password, for customers and employees: send a code, then use it to set a new password.
   sendPasswordCode: (to: Contact) => Promise<void>;
   setNewPassword: (to: Contact, code: string, password: string) => Promise<void>;
@@ -77,7 +82,7 @@ export function useSession(): SessionValue {
 
 // ---------------------------------------------------------------- demo: no server, any code works
 
-// In the demo this address opens the admin area. Every other employee email opens the staff area.
+// In the demo this is the only admin account. Every other email is a staff account.
 export const DEMO_ADMIN = 'admin@example.com';
 
 function DemoSession({ children }: PropsWithChildren) {
@@ -95,7 +100,11 @@ function DemoSession({ children }: PropsWithChildren) {
       sendCode: async () => {},
       confirmCode: async () => setRole('customer'),
       signInCustomer: async () => setRole('customer'),
-      signInEmployee: async (email) => setRole(email.trim().toLowerCase() === DEMO_ADMIN ? 'admin' : 'staff'),
+      signInEmployee: async (area, email) => {
+        const actual: WorkArea = email.trim().toLowerCase() === DEMO_ADMIN ? 'admin' : 'staff';
+        if (actual !== area) throw toStoreError(`use_${actual}_sign_in`);
+        setRole(area);
+      },
       sendPasswordCode: async () => {},
       setNewPassword: async () => {},
       signOut: () => setRole(null),
@@ -115,6 +124,16 @@ async function loadAccount(id: string): Promise<Account> {
     .single();
   if (error) throw error;
   return data as Account;
+}
+
+// For the customer sign-in: store accounts have their own sign-ins.
+async function loadCustomer(id: string): Promise<Account> {
+  const account = await loadAccount(id);
+  if (account.role !== 'customer') {
+    await db().auth.signOut({ scope: 'local' });
+    throw toStoreError(`use_${account.role}_sign_in`);
+  }
+  return account;
 }
 
 const toSupabase = (to: Contact) => (to.email ? { email: to.email } : { phone: `+977${to.phone}` });
@@ -207,12 +226,12 @@ function LiveSession({ children }: PropsWithChildren) {
           if (error || !data.user) {
             throw authError(error ?? { message: '' }, 'This code is wrong or too old. Try again or ask for a new one.');
           }
-          if (chosen.current?.contact === contactOf(to)) {
-            // If this fails the person is still signed in, and "Forgot password?" can set one later.
-            await db().auth.updateUser({ password: chosen.current.password });
-          }
+          const password = chosen.current?.contact === contactOf(to) ? chosen.current.password : null;
           chosen.current = null;
-          setAccount(await loadAccount(data.user.id));
+          const next = await loadCustomer(data.user.id);
+          // If this fails the person is still signed in, and "Forgot password?" can set one later.
+          if (password) await db().auth.updateUser({ password });
+          setAccount(next);
           setOffline(false);
           setGuest(false);
         } finally {
@@ -225,7 +244,7 @@ function LiveSession({ children }: PropsWithChildren) {
         try {
           const { data, error } = await db().auth.signInWithPassword({ ...toSupabase(to), password } as SignInWithPassword);
           if (error) throw authError(error, 'The number, Gmail or password is wrong. You can also sign in with a code.');
-          setAccount(await loadAccount(data.user.id));
+          setAccount(await loadCustomer(data.user.id));
           setOffline(false);
           setGuest(false);
         } finally {
@@ -233,18 +252,20 @@ function LiveSession({ children }: PropsWithChildren) {
         }
       },
 
-      signInEmployee: async (email, password) => {
+      signInEmployee: async (area, email, password) => {
         signingIn.current = true;
         try {
           const { data, error } = await db().auth.signInWithPassword({ email: email.trim(), password });
           if (error) throw authError(error, 'The email or password is wrong.');
-          const next = await loadAccount(data.user.id);
-          if (next.role === 'customer') {
-            // A customer account has no business on the employee screen.
-            await db().auth.signOut({ scope: 'local' });
-            throw new StoreError('This is not an employee account. Ask the store owner to give it a role.');
+          try {
+            // The database decides whether this account belongs on this sign-in.
+            const checked = await db().rpc('check_work_sign_in', { p_area: area });
+            if (checked.error) throw checked.error;
+            setAccount(await loadAccount(data.user.id));
+          } catch (problem) {
+            await db().auth.signOut({ scope: 'local' }); // do not stay half signed in
+            throw problem;
           }
-          setAccount(next);
           setOffline(false);
           setGuest(false);
         } finally {

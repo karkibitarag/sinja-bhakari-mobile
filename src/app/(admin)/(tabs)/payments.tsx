@@ -8,6 +8,7 @@ import { allTransactions, cashToCollect, moneySummary } from '@/lib/billing';
 import { rs } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 import { useOperations, type Transaction } from '@/lib/operations';
+import { toStoreError } from '@/lib/store/errors';
 
 // Payments: every transaction, with the totals for the days chosen at the top.
 //   To check   the customer sent money online. Find it in the store's account, then say if it arrived.
@@ -44,6 +45,22 @@ export default function PaymentsScreen() {
   const [period, setPeriod] = useState<Period>('today');
   const [filter, setFilter] = useState<Filter>('All');
   const [refusing, setRefusing] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null); // the payment being saved
+  const [failed, setFailed] = useState<{ id: string; text: string } | null>(null);
+
+  // Waits for the server. If it is refused, the reason shows on that payment's card.
+  const settle = async (id: string, received: boolean) => {
+    setBusy(id);
+    setFailed(null);
+    try {
+      await settlePayment(id, received);
+      setRefusing(null);
+    } catch (problem) {
+      const why = toStoreError(problem);
+      setFailed({ id, text: tl(why.text, why.vars) });
+    }
+    setBusy(null);
+  };
 
   // Wallet payments confirm themselves. This also asks about customers who paid but never came back to the app.
   const automatic = rules.autoEsewa || rules.autoKhalti;
@@ -125,6 +142,11 @@ export default function PaymentsScreen() {
               customer={findOrder(item.orderNo)?.customer}
               onPress={() => router.push({ pathname: '/bill/[no]', params: { no: item.orderNo } })}
             />
+            {failed?.id === item.id ? (
+              <Txt variant="small" tone="danger" accessibilityRole="alert">
+                {failed.text}
+              </Txt>
+            ) : null}
             {item.status !== 'pending' ? null : refusing === item.id ? (
               <View style={styles.ask}>
                 <Txt variant="small">The payment is not in the store account? The customer will then owe this amount again.</Txt>
@@ -133,18 +155,29 @@ export default function PaymentsScreen() {
                     label="Not received"
                     variant="danger"
                     style={styles.fill}
-                    onPress={() => {
-                      settlePayment(item.id, false);
-                      setRefusing(null);
-                    }}
+                    loading={busy === item.id}
+                    onPress={() => void settle(item.id, false)}
                   />
                   <Button label="Keep" variant="ghost" onPress={() => setRefusing(null)} />
                 </Row>
               </View>
             ) : (
               <Row>
-                <Button label="Received" icon="check" style={styles.fill} onPress={() => settlePayment(item.id, true)} />
-                <Button label="Not received" variant="secondary" style={styles.fill} onPress={() => setRefusing(item.id)} />
+                <Button
+                  label="Received"
+                  icon="check"
+                  style={styles.fill}
+                  loading={busy === item.id}
+                  disabled={busy !== null}
+                  onPress={() => void settle(item.id, true)}
+                />
+                <Button
+                  label="Not received"
+                  variant="secondary"
+                  style={styles.fill}
+                  disabled={busy !== null}
+                  onPress={() => setRefusing(item.id)}
+                />
               </Row>
             )}
           </Card>

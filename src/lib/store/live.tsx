@@ -47,6 +47,7 @@ type Data = {
   blocked: Record<string, boolean>;
   riders: string[];
   rules: StoreRules;
+  rulesLoaded: boolean;
   employees: Employee[];
   notices: Notice[];
 };
@@ -66,6 +67,7 @@ const empty: Data = {
   blocked: {},
   riders: [],
   rules: noRules,
+  rulesLoaded: false,
   employees: [],
   notices: [],
 };
@@ -143,6 +145,7 @@ function toOrder(r: Row): Order {
     proofPhoto: r.proof_photo ?? undefined,
     failReason: r.fail_reason ?? undefined,
     cancelReason: r.cancel_reason ?? undefined,
+    restocked: r.restocked ?? false,
   };
 }
 
@@ -239,6 +242,7 @@ async function loadAll(role: 'guest' | 'customer' | 'staff' | 'admin' | null): P
     blocked: Object.fromEntries(orders.filter((o) => blockedIds.has(o.customer_id)).map((o) => [o.phone, true])),
     riders: [...new Set(team.filter((p) => p.role === 'staff').map((p) => p.name || p.email).filter(Boolean))],
     rules: toRules(settings[0]),
+    rulesLoaded: settings.length > 0,
     employees: team.map((p) => ({ id: p.id, name: p.name, email: p.email ?? '', role: p.role })),
     notices: notices.map((n) => ({
       id: String(n.id),
@@ -317,7 +321,10 @@ export function LiveOperationsProvider({ children }: PropsWithChildren) {
       timer = setTimeout(() => void refresh(), 300);
     };
     const channel = db().channel(`store-${userId ?? 'guest'}`);
-    for (const table of ['orders', 'order_items', 'transactions', 'products', 'store_settings', 'bulk_requests', 'notices']) {
+    const tables = ['orders', 'order_items', 'transactions', 'products', 'store_settings', 'bulk_requests', 'notices'];
+    // Admin screens: what another admin adds or changes shows up here at once too.
+    if (role === 'admin') tables.push('purchases', 'coupons', 'stock_log', 'profiles');
+    for (const table of tables) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, soon);
     }
     channel.subscribe();
@@ -330,7 +337,7 @@ export function LiveOperationsProvider({ children }: PropsWithChildren) {
       clearTimeout(timer);
       void db().removeChannel(channel);
     };
-  }, [refresh, userId]);
+  }, [refresh, userId, role]);
 
   const value = useMemo<OperationsValue>(() => {
     // CHANGE. Do it, then show the result. If it is refused, say why and load what is really there.
@@ -347,6 +354,16 @@ export function LiveOperationsProvider({ children }: PropsWithChildren) {
     };
     const run = (name: string, args: Row) => change(() => call(name, args));
     const write = (query: PromiseLike<{ data: unknown; error: unknown }>) => change(() => rows(query));
+    // CHANGE, for a screen that waits: it throws why the change was refused, and the screen shows it there.
+    const act = async (work: () => PromiseLike<unknown>) => {
+      try {
+        await work();
+      } catch (error) {
+        void refresh();
+        throw toStoreError(error);
+      }
+      await refresh();
+    };
 
     const findProduct = (id: string) => data.products.find((p) => p.id === id);
 
@@ -429,12 +446,14 @@ export function LiveOperationsProvider({ children }: PropsWithChildren) {
 
       // Admin: orders and payments
       setItemQty: (no, item, qty) => run('set_item_qty', { p_no: no, p_item: item, p_qty: qty }),
-      cancelOrder: (no, reason) => run('cancel_order', { p_no: no, p_reason: reason }),
-      settlePayment: (id, received) => run('settle_payment', { p_id: Number(id), p_received: received }),
+      cancelOrder: (no, reason) => act(() => call('cancel_order', { p_no: no, p_reason: reason })),
+      settlePayment: (id, received) => act(() => call('settle_payment', { p_id: Number(id), p_received: received })),
       recordPayment: (no, method, reference) =>
-        run('record_payment', { p_no: no, p_method: method, p_reference: reference }),
-      recordRefund: (no, amount, method, reference) =>
-        run('record_refund', { p_no: no, p_amount: amount, p_method: method, p_reference: reference }),
+        act(() => call('record_payment', { p_no: no, p_method: method, p_reference: reference })),
+      recordRefund: (no, amount, method, reference, restock) =>
+        act(() =>
+          call('record_refund', { p_no: no, p_amount: amount, p_method: method, p_reference: reference, p_restock: restock }),
+        ),
 
       // Stock and products
       adjustStock: (id, count, reason, note) =>
@@ -467,12 +486,22 @@ export function LiveOperationsProvider({ children }: PropsWithChildren) {
       },
       setAvailable: (id, on) => write(db().from('products').update({ on_sale: on }).eq('id', id)),
       addPurchase: (supplier, productId, qty) =>
-        write(db().from('purchases').insert({ supplier, product_id: productId, qty })),
+        act(async () => {
+          if (!findProduct(productId) || !Number.isInteger(qty) || qty < 1 || qty > 100000) throw toStoreError('bad_purchase');
+          await rows(db().from('purchases').insert({ supplier, product_id: productId, qty }));
+        }),
       receivePurchase: (id) => run('receive_purchase', { p_id: Number(id.replace('PO-', '')) }),
 
       // Customers and offers
-      setBlocked: (phone, on) => run('set_blocked', { p_phone: phone, p_on: on }),
-      addCoupon: (code, percent) => write(db().from('coupons').insert({ code: code.toUpperCase(), percent })),
+      setBlocked: (phone, on) => act(() => call('set_blocked', { p_phone: phone, p_on: on })),
+      addCoupon: (code, percent) =>
+        act(async () => {
+          const upper = code.trim().toUpperCase();
+          if (data.coupons.some((c) => c.code === upper)) throw toStoreError('coupon_exists');
+          const { error } = await db().from('coupons').insert({ code: upper, percent });
+          // 23505: another admin added the same code a moment ago
+          if (error) throw (error as { code?: string }).code === '23505' ? toStoreError('coupon_exists') : error;
+        }),
       toggleCoupon: (code) => {
         const now = data.coupons.find((c) => c.code === code);
         if (now) write(db().from('coupons').update({ active: !now.active }).eq('code', code));
@@ -511,6 +540,8 @@ export function LiveOperationsProvider({ children }: PropsWithChildren) {
       // Employees
       addEmployee: async (email, name, newRole) => {
         try {
+          const same = data.employees.find((e) => e.email.toLowerCase() === email.trim().toLowerCase());
+          if (same) throw toStoreError(`already_employee:${same.email}`);
           const person = { p_email: email, p_name: name, p_role: newRole };
           const { error } = await db().rpc('add_employee', person);
           // No account with this email yet: the server function makes one.
@@ -521,7 +552,7 @@ export function LiveOperationsProvider({ children }: PropsWithChildren) {
         }
         await refresh();
       },
-      setEmployeeRole: (id, next) => run('set_employee_role', { p_id: id, p_role: next }),
+      setEmployeeRole: (id, next) => act(() => call('set_employee_role', { p_id: id, p_role: next })),
 
       // Notifications
       markNoticesSeen: () => {

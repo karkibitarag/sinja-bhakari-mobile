@@ -18,7 +18,7 @@ export default function DashboardScreen() {
   const router = useRouter();
   const t = useTokens();
   const { t: tl } = useLanguage();
-  const { products, orders, findOrder, stock, expiry, bulkRequests } = useOperations();
+  const { products, orders, findOrder, stock, expiry, available, bulkRequests } = useOperations();
   const go = (path: string) => router.push(path as never);
 
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
@@ -42,7 +42,9 @@ export default function DashboardScreen() {
     { icon: 'check', label: 'Payments to check', value: rs(toCheck.reduce((sum, p) => sum + p.amount, 0)) },
   ];
 
-  const expiringCount = products.filter((p) => {
+  // Only what customers can see: a hidden or unlicensed product running low needs no action.
+  const shopProducts = products.filter((p) => !p.licensePending && available[p.id] !== false);
+  const expiringCount = shopProducts.filter((p) => {
     const date = expiry[p.id];
     if (!date) return false;
     return (new Date(date).getTime() - Date.now()) / 86400000 <= EXPIRY_WARNING_DAYS;
@@ -54,17 +56,17 @@ export default function DashboardScreen() {
       label: 'Refunds to give',
       count: orders.filter((o) => paymentState(o) === 'Refund due').length,
       tone: 'danger',
-      to: '/all-orders',
+      to: '/all-orders?show=Refund%20due',
     },
-    { label: 'New orders to pack', count: orders.filter((o) => o.status === 'New').length, tone: 'primary', to: '/all-orders' },
+    { label: 'New orders to pack', count: orders.filter((o) => o.status === 'New').length, tone: 'primary', to: '/all-orders?show=New' },
     {
       label: 'Missing items reported',
       count: orders.filter((o) => o.items.some((i) => i.missing)).length,
       tone: 'danger',
-      to: '/all-orders',
+      to: '/all-orders?show=Missing%20items',
     },
-    { label: 'Failed deliveries', count: orders.filter((o) => o.status === 'Failed').length, tone: 'danger', to: '/all-orders' },
-    { label: 'Low stock', count: products.filter((p) => (stock[p.id] ?? 0) <= LOW_STOCK).length, tone: 'warning', to: '/products' },
+    { label: 'Failed deliveries', count: orders.filter((o) => o.status === 'Failed').length, tone: 'danger', to: '/all-orders?show=Failed' },
+    { label: 'Low stock', count: shopProducts.filter((p) => (stock[p.id] ?? 0) <= LOW_STOCK).length, tone: 'warning', to: '/products' },
     { label: 'Expiring soon', count: expiringCount, tone: 'warning', to: '/products' },
     { label: 'Bulk and event requests', count: bulkRequests.length, tone: 'neutral', to: '/bulk' },
   ];
