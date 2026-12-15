@@ -1,4 +1,4 @@
-// The form an admin fills in for a product: photo, name, unit, category, price and more.
+// The form an admin or staff member fills in for a product: photo, name, unit, category, price and more.
 // Used for a new product (with its first stock) and for changing one that is already in the shop.
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -45,7 +45,16 @@ export function ProductForm({
   const [error, setError] = useState('');
 
   const expiryOk = expiry === '' || (DATE.test(expiry) && !Number.isNaN(Date.parse(expiry)));
-  const valid = name.trim() !== '' && unit.trim() !== '' && category !== '' && Number(price) > 0 && expiryOk && (product !== undefined || stock !== '');
+  // What still has to be filled in. Shown above the save button, so a grey button always says why.
+  const missing = [
+    name.trim() === '' && 'Product name',
+    !(Number(price) > 0) && 'Price (Rs.)',
+    unit.trim() === '' && 'Sold by',
+    category === '' && 'Category',
+    product === undefined && stock === '' && 'How many arrived',
+    !expiryOk && 'Expiry date',
+  ].filter((field): field is string => typeof field === 'string');
+  const valid = missing.length === 0;
 
   // ------------------------------------------------ photo, from the camera or the phone's photos
   const pick = async (from: 'camera' | 'library') => {
@@ -117,12 +126,19 @@ export function ProductForm({
               selected={department === d}
               onPress={() => {
                 setDepartment(d);
-                setCategory('');
+                // A department with one category needs no second tap.
+                const choices = categoriesOf(d);
+                setCategory(choices.length === 1 ? choices[0] : '');
               }}
             />
           ))}
         </ScrollView>
         <Txt variant="label">Category</Txt>
+        {category === '' ? (
+          <Txt variant="caption" tone="muted">
+            Choose one.
+          </Txt>
+        ) : null}
         <View style={[styles.chips, styles.wrap]}>
           {categoriesOf(department).map((c) => (
             <Chip key={c} label={c} selected={category === c} onPress={() => setCategory(c)} />
@@ -157,6 +173,11 @@ export function ProductForm({
             {error}
           </Txt>
         ) : null}
+        {valid ? null : (
+          <Txt variant="small" tone="muted">
+            {t('Still needed: {list}', { list: missing.map((field) => t(field)).join(', ') })}
+          </Txt>
+        )}
         <Button label={saveLabel} disabled={!valid} loading={saving} onPress={() => void save()} />
       </BottomBar>
     </View>

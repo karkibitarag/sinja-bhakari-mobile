@@ -13,7 +13,7 @@ import { isEmail } from '@/lib/validate';
 const words = {
   staff: {
     title: 'Staff sign in',
-    intro: 'For packers and riders. Opens packing, stock and deliveries.',
+    intro: 'For packers and riders. Opens packing, stock, products and deliveries.',
     demo: 'Any email except {email} opens the staff area. Use any password of 6 letters or more.',
   },
   admin: {

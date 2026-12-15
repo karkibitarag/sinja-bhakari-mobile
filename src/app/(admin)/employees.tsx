@@ -12,8 +12,8 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 const roleLabel = { staff: 'Staff', admin: 'Admin' } as const;
 
 // Who works in the store, and what each person can open:
-//   Staff  packing, stock and deliveries. Their names are also the riders to choose from
-//   Admin  everything, also payments, prices and this screen
+//   Staff  packing, stock, products (add, change, hide) and deliveries. Their names are also the riders to choose from
+//   Admin  everything, also payments, bills, coupons, purchases, store rules and this screen
 // New people choose their own password with "Forgot password?", so nobody else ever knows it.
 export default function EmployeesScreen() {
   const { t } = useLanguage();
@@ -88,7 +88,7 @@ export default function EmployeesScreen() {
           onChange={setRole}
         />
         <Txt variant="caption" tone="muted">
-          {role === 'staff' ? 'Packing, stock and deliveries.' : 'Everything, also payments, prices and employees.'}
+          {role === 'staff' ? 'Packing, stock, products and deliveries.' : 'Everything, also payments, bills and employees.'}
         </Txt>
         <Txt variant="caption" tone="muted">
           {'If this email already has a customer account, that account becomes an employee account. Someone already on the team keeps their role: use "Change access" below.'}
